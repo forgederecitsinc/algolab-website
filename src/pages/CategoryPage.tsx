@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { CATEGORIES, SIMULATIONS, type CategoryId } from '../config/site';
 import { LiveSimulationCard, UpcomingSimulationCard } from '../components/SimulationCard';
@@ -14,20 +15,20 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const upcomingSims = categorySims.filter((s) => s.status === 'coming-soon');
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-16">
-      <div className="mb-10">
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+      <div className="mb-12">
         <Link
           to="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>All Categories</span>
+          <span>Overview</span>
         </Link>
 
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-50">
+        <h1 className="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-zinc-50">
           {category.label}
         </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-400">
+        <p className="mt-3 max-w-2xl text-base sm:text-lg leading-relaxed text-zinc-400">
           {category.description}
         </p>
       </div>
@@ -35,49 +36,58 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
       {category.status === 'loading' ? (
         <section
           aria-live="polite"
-          className="rounded-xl border border-zinc-800/70 bg-zinc-900/30 p-10 sm:p-14"
+          className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-12 sm:p-16"
         >
           <div className="mx-auto flex max-w-sm flex-col items-center text-center">
-            <Loader2 className="mb-4 h-5 w-5 animate-spin text-zinc-400" />
-            <h2 className="text-base font-medium text-zinc-100">
+            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]">
+              <Loader2 className="h-5 w-5 animate-spin text-zinc-300" />
+            </div>
+            <h2 className="text-lg font-medium text-zinc-100">
               Loading {category.label}…
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              Simulations for this category are currently being prepared.
+              Interactive simulations for this track are currently in development.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/space"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white transition-colors"
               >
                 <span>Explore Space</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
-                to="/computer-science"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-2 text-xs font-medium text-zinc-200 hover:border-zinc-700 transition-colors"
+                to="/tech"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-medium text-zinc-200 hover:border-white/20 transition-colors"
               >
-                <span>Computer Science</span>
+                <span>Explore Tech</span>
               </Link>
             </div>
           </div>
         </section>
       ) : (
-        <div className="space-y-12">
+        <div className="space-y-14">
           {liveSims.length > 0 && (
             <section>
-              <div className="mb-5 flex items-baseline justify-between border-b border-zinc-800/70 pb-3">
-                <h2 className="text-xs font-medium uppercase tracking-widest text-zinc-400">
+              <div className="mb-6 flex items-baseline justify-between border-b border-white/[0.07] pb-3.5">
+                <h2 className="font-mono text-xs uppercase tracking-widest text-zinc-400">
                   Available Now
                 </h2>
                 <span className="font-mono text-xs text-zinc-500">
                   {liveSims.length} {liveSims.length === 1 ? 'simulation' : 'simulations'}
                 </span>
               </div>
-              <div className="grid gap-4">
-                {liveSims.map((sim) => (
-                  <LiveSimulationCard key={sim.id} sim={sim} />
+              <div className="grid gap-4 md:grid-cols-2">
+                {liveSims.map((sim, idx) => (
+                  <motion.div
+                    key={sim.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: idx * 0.04 }}
+                  >
+                    <LiveSimulationCard sim={sim} />
+                  </motion.div>
                 ))}
               </div>
             </section>
@@ -85,12 +95,12 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
 
           {upcomingSims.length > 0 && (
             <section>
-              <div className="mb-5 flex items-baseline justify-between border-b border-zinc-800/70 pb-3">
-                <h2 className="text-xs font-medium uppercase tracking-widest text-zinc-400">
-                  Planned
+              <div className="mb-6 flex items-baseline justify-between border-b border-white/[0.07] pb-3.5">
+                <h2 className="font-mono text-xs uppercase tracking-widest text-zinc-500">
+                  In Development
                 </h2>
                 <span className="font-mono text-xs text-zinc-500">
-                  {upcomingSims.length} modules
+                  {upcomingSims.length} planned
                 </span>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">

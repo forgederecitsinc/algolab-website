@@ -1,4 +1,5 @@
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { CategoryPage } from './pages/CategoryPage';
@@ -13,8 +14,9 @@ import { CATEGORIES } from './config/site';
 
 export function App() {
   return (
-    <HashRouter>
-      <Layout>
+    <MotionConfig reducedMotion="user">
+      <HashRouter>
+        <Layout>
         <Routes>
           <Route path="/" element={<HomePage />} />
           {CATEGORIES.map((cat) => (
@@ -47,6 +49,7 @@ export function App() {
         </Routes>
       </Layout>
     </HashRouter>
+    </MotionConfig>
   );
 }
 
