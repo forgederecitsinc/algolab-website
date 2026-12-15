@@ -10,6 +10,8 @@ interface WifiCanvasProps {
 interface DraggableNode {
   id: 'laptop' | 'phone' | 'wall';
   label: string;
+  targetNx: number;
+  targetNy: number;
   nx: number;
   ny: number;
 }
@@ -17,18 +19,16 @@ interface DraggableNode {
 interface Packet {
   targetId: 'laptop' | 'phone';
   progress: number;
-  speed: number;
 }
 
 const INITIAL_NODES: DraggableNode[] = [
-  { id: 'wall', label: 'Wall', nx: 0.5, ny: 0.5 },
-  { id: 'laptop', label: 'Laptop', nx: 0.78, ny: 0.34 },
-  { id: 'phone', label: 'Phone', nx: 0.72, ny: 0.68 },
+  { id: 'wall', label: 'Wall', targetNx: 0.5, targetNy: 0.5, nx: 0.5, ny: 0.5 },
+  { id: 'laptop', label: 'Laptop', targetNx: 0.78, targetNy: 0.34, nx: 0.78, ny: 0.34 },
+  { id: 'phone', label: 'Phone', targetNx: 0.72, targetNy: 0.68, nx: 0.72, ny: 0.68 },
 ];
 
 const WALL_HALF_HEIGHT = 82;
 
-/** Returns true if segment AB intersects segment CD */
 function segmentsIntersect(
   ax: number,
   ay: number,
@@ -55,7 +55,7 @@ function computeLinkMetrics(
   wx: number,
   wy: number,
   band: WifiBand,
-): { dbm: number; mbps: number; quality: number; blocked: boolean } {
+): { dbm: number; mbps: number; quality: number } {
   const dist = Math.max(24, Math.hypot(dx - rx, dy - ry));
   const blocked = segmentsIntersect(
     rx,
@@ -68,32 +68,41 @@ function computeLinkMetrics(
     wy + WALL_HALF_HEIGHT,
   );
 
-  // Free-space path loss approximation + wall attenuation
-  const baseLoss = band === '2.4' ? 28 + 15 * Math.log10(dist / 30) : 32 + 21 * Math.log10(dist / 30);
+  const baseLoss =
+    band === '2.4' ? 28 + 15 * Math.log10(dist / 30) : 32 + 21 * Math.log10(dist / 30);
   const wallLoss = blocked ? (band === '2.4' ? 12 : 26) : 0;
   const dbm = Math.max(-95, Math.min(-28, Math.round(-(baseLoss + wallLoss))));
 
-  // Map dBm (-95..-30) -> quality (0..1)
   const quality = Math.max(0, Math.min(1, (dbm + 92) / 56));
   const maxMbps = band === '2.4' ? 300 : 1200;
   const mbps = Math.round(maxMbps * Math.pow(quality, 1.35));
 
-  return { dbm, mbps, quality, blocked };
+  return { dbm, mbps, quality };
 }
 
 export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const nodesRef = useRef<DraggableNode[]>(INITIAL_NODES.map((n) => ({ ...n })));
   const draggingIdRef = useRef<DraggableNode['id'] | null>(null);
+  const smoothMetricsRef = useRef<Record<'laptop' | 'phone', { dbm: number; mbps: number }>>({
+    laptop: { dbm: -55, mbps: 600 },
+    phone: { dbm: -55, mbps: 600 },
+  });
   const packetsRef = useRef<Packet[]>([
-    { targetId: 'laptop', progress: 0.1, speed: 0.012 },
-    { targetId: 'laptop', progress: 0.55, speed: 0.012 },
-    { targetId: 'phone', progress: 0.3, speed: 0.012 },
-    { targetId: 'phone', progress: 0.78, speed: 0.012 },
+    { targetId: 'laptop', progress: 0.1 },
+    { targetId: 'laptop', progress: 0.55 },
+    { targetId: 'phone', progress: 0.3 },
+    { targetId: 'phone', progress: 0.78 },
   ]);
 
   useEffect(() => {
-    nodesRef.current = INITIAL_NODES.map((n) => ({ ...n }));
+    for (const init of INITIAL_NODES) {
+      const node = nodesRef.current.find((n) => n.id === init.id);
+      if (node) {
+        node.targetNx = init.targetNx;
+        node.targetNy = init.targetNy;
+      }
+    }
   }, [resetSignal]);
 
   useEffect(() => {
@@ -126,6 +135,13 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       const rx = w * 0.2;
       const ry = h * 0.5;
 
+      // Smoothly interpolate node positions
+      const lerpAlpha = Math.min(1, 0.24 * dt);
+      for (const node of nodesRef.current) {
+        node.nx += (node.targetNx - node.nx) * lerpAlpha;
+        node.ny += (node.targetNy - node.ny) * lerpAlpha;
+      }
+
       const wall = nodesRef.current.find((n) => n.id === 'wall')!;
       const wx = wall.nx * w;
       const wy = wall.ny * h;
@@ -134,51 +150,44 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Concentric radio wave rings with real-time wall shadow
+      // 1. Seamless concentric radio wave rings
       const waveCount = band === '2.4' ? 6 : 9;
-      const waveSpeed = band === '2.4' ? 1.35 : 1.75;
-      const maxRadius = Math.max(w, h) * 0.85;
+      const waveSpeed = band === '2.4' ? 1.25 : 1.65;
+      const maxRadius = Math.max(w, h) * 0.88;
       const waveColor = band === '2.4' ? '52, 211, 153' : '56, 189, 248';
-      const arcSegments = 96;
 
       for (let i = 0; i < waveCount; i++) {
         const radius = ((time * waveSpeed + (i * maxRadius) / waveCount) % maxRadius) + 12;
-        const fade = Math.max(0, 1 - radius / maxRadius);
-        const baseAlpha = fade * 0.26;
+        const fade = Math.pow(Math.max(0, 1 - radius / maxRadius), 1.35);
+        const alpha = fade * 0.28;
+        if (alpha < 0.008) continue;
 
+        ctx.strokeStyle = `rgba(${waveColor}, ${alpha})`;
         ctx.lineWidth = band === '2.4' ? 1.5 : 1.15;
-
-        for (let s = 0; s < arcSegments; s++) {
-          const a0 = (s / arcSegments) * Math.PI * 2;
-          const a1 = ((s + 1) / arcSegments) * Math.PI * 2;
-          const midA = (a0 + a1) * 0.5;
-          const px = rx + Math.cos(midA) * radius;
-          const py = ry + Math.sin(midA) * radius;
-
-          const hitsWall = segmentsIntersect(
-            rx,
-            ry,
-            px,
-            py,
-            wx,
-            wy - WALL_HALF_HEIGHT,
-            wx,
-            wy + WALL_HALF_HEIGHT,
-          );
-
-          const alpha = hitsWall
-            ? baseAlpha * (band === '2.4' ? 0.38 : 0.14)
-            : baseAlpha;
-
-          if (alpha < 0.01) continue;
-          ctx.strokeStyle = `rgba(${waveColor}, ${alpha})`;
-          ctx.beginPath();
-          ctx.arc(rx, ry, radius, a0, a1);
-          ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.arc(rx, ry, radius, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
-      // 2. Links & data packets to each device
+      // 2. Smooth acoustic/RF shadow cone cast behind the wall
+      const topY = wy - WALL_HALF_HEIGHT;
+      const botY = wy + WALL_HALF_HEIGHT;
+      const topAngle = Math.atan2(topY - ry, wx - rx);
+      const botAngle = Math.atan2(botY - ry, wx - rx);
+      const farDist = Math.max(w, h) * 1.5;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(wx, topY);
+      ctx.lineTo(rx + Math.cos(topAngle) * farDist, ry + Math.sin(topAngle) * farDist);
+      ctx.lineTo(rx + Math.cos(botAngle) * farDist, ry + Math.sin(botAngle) * farDist);
+      ctx.lineTo(wx, botY);
+      ctx.closePath();
+      ctx.fillStyle = band === '2.4' ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.82)';
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Links & smooth comet-tail data packets
       const devices = nodesRef.current.filter((n) => n.id !== 'wall') as (DraggableNode & {
         id: 'laptop' | 'phone';
       })[];
@@ -193,10 +202,14 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
         const dy = dev.ny * h;
         const m = metricsById[dev.id];
 
+        const sm = smoothMetricsRef.current[dev.id];
+        sm.dbm += (m.dbm - sm.dbm) * Math.min(1, 0.2 * dt);
+        sm.mbps += (m.mbps - sm.mbps) * Math.min(1, 0.2 * dt);
+
         ctx.save();
         ctx.setLineDash([4, 6]);
         ctx.strokeStyle =
-          m.quality > 0.25 ? 'rgba(161, 161, 170, 0.24)' : 'rgba(244, 63, 94, 0.22)';
+          m.quality > 0.25 ? 'rgba(161, 161, 170, 0.22)' : 'rgba(244, 63, 94, 0.22)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(rx, ry);
@@ -205,27 +218,45 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
         ctx.restore();
       }
 
-      // Advance & draw packets
+      const pktColor = band === '2.4' ? '#34d399' : '#38bdf8';
       for (const pkt of packetsRef.current) {
         const dev = devices.find((d) => d.id === pkt.targetId)!;
         const m = metricsById[pkt.targetId];
-        const stepSpeed = (0.004 + m.quality * 0.014) * dt;
+        const stepSpeed = (0.004 + m.quality * 0.013) * dt;
         pkt.progress = (pkt.progress + stepSpeed) % 1;
 
         if (m.quality > 0.06) {
           const dx = dev.nx * w;
           const dy = dev.ny * h;
-          const px = rx + (dx - rx) * pkt.progress;
-          const py = ry + (dy - ry) * pkt.progress;
+          const tHead = pkt.progress;
+          const tTail = Math.max(0, tHead - 0.07);
+          const hx = rx + (dx - rx) * tHead;
+          const hy = ry + (dy - ry) * tHead;
+          const tx = rx + (dx - rx) * tTail;
+          const ty = ry + (dy - ry) * tTail;
 
-          ctx.fillStyle = band === '2.4' ? '#34d399' : '#38bdf8';
+          const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, pktColor);
+
+          ctx.save();
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+
+          ctx.fillStyle = pktColor;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 2.6, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
       }
 
-      // 3. Draggable Wall
+      // 4. Draggable Wall
       ctx.save();
       ctx.fillStyle = '#27272a';
       ctx.strokeStyle = '#52525b';
@@ -241,7 +272,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       ctx.fillText('Wall (drag)', wx, wy - WALL_HALF_HEIGHT - 10);
       ctx.restore();
 
-      // 4. Router node
+      // 5. Router node
       ctx.save();
       ctx.fillStyle = '#18181b';
       ctx.strokeStyle = band === '2.4' ? 'rgba(52, 211, 153, 0.7)' : 'rgba(56, 189, 248, 0.7)';
@@ -251,7 +282,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = band === '2.4' ? '#34d399' : '#38bdf8';
+      ctx.fillStyle = pktColor;
       ctx.beginPath();
       ctx.arc(rx, ry, 4, 0, Math.PI * 2);
       ctx.fill();
@@ -262,11 +293,12 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       ctx.fillText('Router', rx, ry + 32);
       ctx.restore();
 
-      // 5. Draggable Devices
+      // 6. Draggable Devices
       for (const dev of devices) {
         const dx = dev.nx * w;
         const dy = dev.ny * h;
         const m = metricsById[dev.id];
+        const sm = smoothMetricsRef.current[dev.id];
 
         ctx.save();
         ctx.fillStyle = '#18181b';
@@ -288,7 +320,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
         ctx.fillText(dev.label, dx, dy + 28);
 
         ctx.fillStyle = m.quality > 0.25 ? '#a1a1aa' : '#fda4af';
-        ctx.fillText(`${m.dbm} dBm · ${m.mbps} Mbps`, dx, dy + 43);
+        ctx.fillText(`${Math.round(sm.dbm)} dBm · ${Math.round(sm.mbps)} Mbps`, dx, dy + 43);
         ctx.restore();
       }
 
@@ -334,8 +366,8 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
     const pt = getPointerNormalized(e);
     const node = nodesRef.current.find((n) => n.id === id);
     if (!node) return;
-    node.nx = Math.max(0.28, Math.min(0.92, pt.x / pt.w));
-    node.ny = Math.max(0.14, Math.min(0.86, pt.y / pt.h));
+    node.targetNx = Math.max(0.28, Math.min(0.92, pt.x / pt.w));
+    node.targetNy = Math.max(0.14, Math.min(0.86, pt.y / pt.h));
   }
 
   function handlePointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
