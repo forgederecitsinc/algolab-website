@@ -25,6 +25,12 @@ export function computeEscapeFractionC(r: number, rs: number): number {
   return Math.min(1, Math.sqrt(rs / r));
 }
 
+/** Gravitational redshift z = 1 / sqrt(1 - Rs / r) - 1 */
+export function computeRedshift(r: number, rs: number): number {
+  if (r <= rs * 1.001) return Infinity;
+  return 1 / Math.sqrt(1 - rs / r) - 1;
+}
+
 /**
  * Compute 2D Schwarzschild-inspired acceleration.
  * - For photons: exact Schwarzschild null-geodesic centripetal term a = -1.5 * Rs * |r x v|^2 / r^5 * r,
@@ -156,17 +162,19 @@ export function stepParticle(
   };
 }
 
-export function createAccretionDisk(count = 180): AccretionGrain[] {
+export function createAccretionDisk(count = 750): AccretionGrain[] {
   const grains: AccretionGrain[] = [];
   for (let i = 0; i < count; i++) {
     const t = Math.random();
-    const radiusFactor = 1.65 + t * t * 3.8; // denser near inner edge
+    // Concentrate dust near the ISCO (3 Rs) and inner accretion edge (~1.55 Rs..5.6 Rs)
+    const radiusFactor = 1.55 + Math.pow(t, 1.45) * 4.2;
     grains.push({
       angle: Math.random() * Math.PI * 2,
       radius: radiusFactor,
-      speed: 0.035 / Math.pow(radiusFactor, 1.3),
-      size: 1 + Math.random() * 1.8,
-      alpha: 0.35 + (1 - t) * 0.55,
+      // Keplerian angular velocity: omega ~ r^(-3/2)
+      speed: 0.042 / Math.pow(radiusFactor, 1.5),
+      size: 0.55 + Math.random() * 1.35,
+      alpha: 0.25 + (1 - t) * 0.65,
     });
   }
   return grains;
