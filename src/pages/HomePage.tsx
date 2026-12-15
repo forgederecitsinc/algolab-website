@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, Atom, Cpu, History, Orbit, Search, Sparkles, Wifi } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Atom, Calendar, Compass, Cpu, Flame, History, Orbit, Palette, Search, Sparkles, Swords, User, Wifi } from 'lucide-react';
 import { CATEGORIES, SIMULATIONS, SITE_CONFIG, type CategoryId } from '../config/site';
 import { HeroField } from '../components/HeroField';
 import { HeroSandbox } from '../components/HeroSandbox';
@@ -187,6 +187,88 @@ export function HomePage() {
             )}
           </section>
         )}
+
+        {/* Laboratory Destinations Portal */}
+        <section>
+          <div className="mb-7 flex items-end justify-between">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-500">
+                Digital Laboratory
+              </p>
+              <h2 className="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+                Choose your workspace.
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                title: 'Discovery Universe',
+                desc: 'Pan and zoom through interconnected science & algorithm worlds.',
+                to: '/universe',
+                icon: Compass,
+                accent: 'text-sky-400',
+              },
+              {
+                title: 'Chaos Playground',
+                desc: 'Manipulate gravity, collisions, and vortex forces in real time.',
+                to: '/chaos',
+                icon: Flame,
+                accent: 'text-rose-400',
+              },
+              {
+                title: 'Generative Art Lab',
+                desc: 'Sculpt fractals, spirographs, and golden-angle patterns & export PNG.',
+                to: '/art-lab',
+                icon: Palette,
+                accent: 'text-violet-400',
+              },
+              {
+                title: 'Challenge Zone',
+                desc: 'Race algorithms head-to-head and solve interactive mystery labs.',
+                to: '/challenges',
+                icon: Swords,
+                accent: 'text-emerald-400',
+              },
+              {
+                title: 'Daily Mission',
+                desc: 'Solve today’s deterministic science challenge and build your streak.',
+                to: '/daily',
+                icon: Calendar,
+                accent: 'text-amber-400',
+              },
+              {
+                title: 'My Laboratory',
+                desc: 'Review saved configs, artworks, XP level, milestones, and journal.',
+                to: '/my-lab',
+                icon: User,
+                accent: 'text-zinc-200',
+              },
+            ].map((dest) => {
+              const Icon = dest.icon;
+              return (
+                <Link
+                  key={dest.to}
+                  to={dest.to}
+                  className="group flex items-start gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 hover:border-white/20 hover:bg-white/[0.04] transition-all"
+                >
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] ${dest.accent}`}
+                  >
+                    <Icon className="h-4.5 w-4.5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-100 group-hover:text-white">
+                      {dest.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">{dest.desc}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
         {/* Flagship Highlights Bento */}
         <section>

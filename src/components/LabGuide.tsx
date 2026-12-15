@@ -1,13 +1,32 @@
-import { useSyncExternalStore } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useSyncExternalStore } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Compass, X } from 'lucide-react';
+import { SIMULATIONS } from '../config/site';
 import { labProgress } from '../state/labProgress';
 
 export function LabGuide() {
+  const location = useLocation();
   const progress = useSyncExternalStore(labProgress.subscribe, labProgress.getSnapshot);
 
+  const currentSim = useMemo(
+    () => SIMULATIONS.find((s) => s.route === location.pathname) ?? null,
+    [location.pathname],
+  );
+
   if (progress.guideDismissed) return null;
+
+  const contextualTip = currentSim
+    ? `You’re exploring ${currentSim.title} (${currentSim.category}). ${currentSim.subtitle} Try switching modes or opening God Mode to test edge cases.`
+    : location.pathname === '/chaos'
+      ? 'Tip: Try "Break Physics" to set restitution > 1.0 and watch kinetic energy multiply on every bounce.'
+      : location.pathname === '/art-lab'
+        ? 'Tip: Adjust Symmetry and Complexity, then save your artwork to My Laboratory or export it as a PNG.'
+        : location.pathname === '/universe'
+          ? 'Tip: Pan and zoom the constellation—green nodes mark experiments you have already completed.'
+          : progress.completedIds.length === 0
+            ? 'Welcome to AlgoLab. Every simulation responds to your cursor—drag inside any canvas or explore the Discovery Universe to begin.'
+            : `You’ve completed ${progress.completedIds.length} experiments (${progress.xp} XP). Try today’s Daily Mission or explore a new discipline.`;
 
   return (
     <AnimatePresence>
@@ -16,8 +35,8 @@ export function LabGuide() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 10 }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        aria-label="Laboratory Assistant"
-        className="fixed bottom-5 left-5 z-40 max-w-xs rounded-2xl border border-white/10 bg-[#0b0b10]/90 p-4 shadow-2xl shadow-black/80 backdrop-blur-xl"
+        aria-label="Contextual Lab Assistant"
+        className="fixed bottom-5 left-5 z-40 max-w-xs rounded-2xl border border-white/10 bg-[#0b0b10]/92 p-4 shadow-2xl shadow-black/80 backdrop-blur-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -36,19 +55,15 @@ export function LabGuide() {
           </button>
         </div>
 
-        <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
-          {progress.completedIds.length === 0
-            ? 'Every simulation reacts to your cursor. Drag inside any canvas and toggle modes to unlock discovery milestones.'
-            : `You’ve completed ${progress.completedIds.length} experiment${progress.completedIds.length === 1 ? '' : 's'}. Press ⌘K anytime to jump between labs.`}
-        </p>
+        <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">{contextualTip}</p>
 
         <div className="mt-3.5 flex items-center justify-between gap-2">
           <Link
-            to="/simulations/black-holes"
+            to={currentSim ? '/universe' : '/simulations/black-holes'}
             onClick={() => labProgress.dismissGuide()}
             className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1.5 text-[11px] font-medium text-zinc-950 hover:bg-white transition-colors"
           >
-            <span>Try Black Holes</span>
+            <span>{currentSim ? 'Discovery Universe' : 'Try Black Holes'}</span>
             <ArrowRight className="h-3 w-3" />
           </Link>
           <button
@@ -56,7 +71,7 @@ export function LabGuide() {
             onClick={() => labProgress.dismissGuide()}
             className="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors"
           >
-            Got it
+            Dismiss
           </button>
         </div>
       </motion.aside>

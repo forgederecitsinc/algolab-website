@@ -11,6 +11,13 @@ import { HeadphonesPage } from './pages/HeadphonesPage';
 import { TechSimulationPage } from './pages/TechSimulationPage';
 import { SpaceSimulationPage } from './pages/SpaceSimulationPage';
 import { MechanicalSimulationPage } from './pages/MechanicalSimulationPage';
+import { ChaosPlaygroundPage } from './pages/ChaosPlaygroundPage';
+import { ArtLabPage } from './pages/ArtLabPage';
+import { Explore3DPage } from './pages/Explore3DPage';
+import { UniversePage } from './pages/UniversePage';
+import { DailyMissionPage } from './pages/DailyMissionPage';
+import { ChallengeZonePage } from './pages/ChallengeZonePage';
+import { MyLabPage } from './pages/MyLabPage';
 import { CATEGORIES } from './config/site';
 
 export function App() {
@@ -61,6 +68,13 @@ export function App() {
           <Route path="/simulations/suspension" element={<MechanicalSimulationPage id="suspension" />} />
           <Route path="/simulations/differential" element={<MechanicalSimulationPage id="differential" />} />
           <Route path="/simulations/jet-engine" element={<MechanicalSimulationPage id="jet-engine" />} />
+          <Route path="/simulations/3d-lab" element={<Explore3DPage />} />
+          <Route path="/universe" element={<UniversePage />} />
+          <Route path="/chaos" element={<ChaosPlaygroundPage />} />
+          <Route path="/art-lab" element={<ArtLabPage />} />
+          <Route path="/daily" element={<DailyMissionPage />} />
+          <Route path="/challenges" element={<ChallengeZonePage />} />
+          <Route path="/my-lab" element={<MyLabPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

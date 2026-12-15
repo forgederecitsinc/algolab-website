@@ -1,9 +1,19 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, CheckCircle2, RotateCcw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  CheckCircle2,
+  Heart,
+  RotateCcw,
+  Save,
+  Sliders,
+} from 'lucide-react';
 import { SIMULATIONS } from '../config/site';
 import { labProgress } from '../state/labProgress';
+import { soundEngine } from '../audio/soundEngine';
 
 export interface GuideCard {
   title: string;
@@ -39,6 +49,9 @@ export function SimulationLayout({
 }: SimulationLayoutProps) {
   const location = useLocation();
   const progress = useSyncExternalStore(labProgress.subscribe, labProgress.getSnapshot);
+  const [godOpen, setGodOpen] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [savedFlag, setSavedFlag] = useState(false);
 
   const currentSim = useMemo(
     () => SIMULATIONS.find((s) => s.route === location.pathname),
@@ -46,6 +59,7 @@ export function SimulationLayout({
   );
   const simId = currentSim?.id;
   const isCompleted = simId ? progress.completedIds.includes(simId) : false;
+  const isFavorite = simId ? progress.favorites.includes(simId) : false;
 
   useEffect(() => {
     if (simId) {
@@ -73,6 +87,30 @@ export function SimulationLayout({
     }
   }
 
+  function handleSaveSnapshot() {
+    if (!currentSim) return;
+    labProgress.saveConfig(
+      `${currentSim.title} (${modeA.active ? modeA.label : modeB.label})`,
+      currentSim.route ?? '/',
+      { activeMode: modeA.active ? modeA.label : modeB.label },
+    );
+    setSavedFlag(true);
+    soundEngine.playSuccess();
+    window.setTimeout(() => setSavedFlag(false), 2000);
+  }
+
+  function handleLogJournal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentSim || !noteText.trim()) return;
+    labProgress.addJournalEntry(
+      `${currentSim.title} Observation`,
+      currentSim.category,
+      noteText.trim(),
+    );
+    setNoteText('');
+    soundEngine.playSuccess();
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="mb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -93,20 +131,113 @@ export function SimulationLayout({
           </p>
         </div>
 
-        {/* Live Experiment Completion Pill */}
+        {/* Action & Completion Bar */}
         {simId && (
-          <div
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors ${
-              isCompleted
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-white/10 bg-white/[0.03] text-zinc-400'
-            }`}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>{isCompleted ? 'Experiment Completed' : 'Interact to complete'}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => labProgress.toggleFavorite(simId)}
+              aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                isFavorite
+                  ? 'border-rose-400/35 bg-rose-400/15 text-rose-300'
+                  : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`} />
+              <span>{isFavorite ? 'Pinned' : 'Pin'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGodOpen((g) => !g)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                godOpen
+                  ? 'border-sky-400/35 bg-sky-400/15 text-sky-300'
+                  : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/20'
+              }`}
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              <span>Lab Notebook</span>
+            </button>
+
+            <div
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                isCompleted
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                  : 'border-white/10 bg-white/[0.03] text-zinc-400'
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{isCompleted ? 'Completed (+40 XP)' : 'Interact to complete'}</span>
+            </div>
           </div>
         )}
       </div>
+
+      {/* Expandable Lab Notebook & Save Config Drawer */}
+      <AnimatePresence>
+        {godOpen && currentSim && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]"
+          >
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
+              <div className="flex flex-col justify-between gap-3">
+                <div>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                    Save Experiment State
+                  </h2>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Bookmark your current mode ({modeA.active ? modeA.label : modeB.label}) to My
+                    Laboratory, or open the Chaos Playground for full God Mode physics overrides.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveSnapshot}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-white"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{savedFlag ? 'Saved!' : 'Save to My Lab'}</span>
+                  </button>
+                  <Link
+                    to="/chaos"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300 hover:border-white/20"
+                  >
+                    <span>Open Chaos Playground →</span>
+                  </Link>
+                </div>
+              </div>
+
+              <form onSubmit={handleLogJournal} className="flex flex-col gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                  <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Quick Journal Note (+25 XP)</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    placeholder="Record what you observed..."
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-white/25 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="shrink-0 rounded-lg border border-emerald-400/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-400/25"
+                  >
+                    Log
+                  </button>
+                </div>
+              </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Elevated glassmorphic simulation frame */}
       <div

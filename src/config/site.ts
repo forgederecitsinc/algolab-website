@@ -502,6 +502,18 @@ export const SIMULATIONS: SimulationEntry[] = [
     accent: 'rose',
   },
   {
+    id: 'explore-3d',
+    categoryId: 'tech',
+    title: 'Explore in 3D',
+    subtitle:
+      'Rotate, zoom, and inspect 3D molecular helices, torus knots, crystal lattices, and polyhedra in real time.',
+    category: '3D Geometry',
+    status: 'live',
+    route: '/simulations/3d-lab',
+    tags: ['3D Projection', 'Molecules', 'Topology'],
+    accent: 'violet',
+  },
+  {
     id: 'pathfinding',
     categoryId: 'computer-science',
     title: 'Pathfinding: A* vs. Dijkstra',
