@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ALGORITHM_META, generatePresetArray, generateSortSteps } from '../simulations/sorting/algorithms';
 import { soundEngine } from '../audio/soundEngine';
+import { labProgress } from '../state/labProgress';
 import { SortingCanvas } from '../simulations/sorting/SortingCanvas';
 import { RaceMode } from '../simulations/sorting/RaceMode';
 import type { SortAlgorithmId, SortPreset } from '../simulations/sorting/types';
@@ -38,6 +39,16 @@ export function SortingPage() {
   const currentStep = steps[Math.min(stepIndex, steps.length - 1)];
   const meta = ALGORITHM_META[algorithm];
   const isFinished = stepIndex >= steps.length - 1;
+
+  useEffect(() => {
+    labProgress.markVisited('sorting');
+  }, []);
+
+  useEffect(() => {
+    if (isFinished) {
+      labProgress.markCompleted('sorting');
+    }
+  }, [isFinished]);
 
   useEffect(() => {
     if (!isPlaying) return;

@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowLeft, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CheckCircle2, RotateCcw } from 'lucide-react';
+import { SIMULATIONS } from '../config/site';
+import { labProgress } from '../state/labProgress';
 
 export interface GuideCard {
   title: string;
@@ -34,27 +37,82 @@ export function SimulationLayout({
   cards,
   children,
 }: SimulationLayoutProps) {
+  const location = useLocation();
+  const progress = useSyncExternalStore(labProgress.subscribe, labProgress.getSnapshot);
+
+  const currentSim = useMemo(
+    () => SIMULATIONS.find((s) => s.route === location.pathname),
+    [location.pathname],
+  );
+  const simId = currentSim?.id;
+  const isCompleted = simId ? progress.completedIds.includes(simId) : false;
+
+  useEffect(() => {
+    if (simId) {
+      labProgress.markVisited(simId);
+    }
+  }, [simId]);
+
+  const relatedSims = useMemo(() => {
+    if (!currentSim) return [];
+    return SIMULATIONS.filter(
+      (s) => s.status === 'live' && s.id !== currentSim.id && s.categoryId === currentSim.categoryId,
+    ).slice(0, 3);
+  }, [currentSim]);
+
+  function handleCanvasInteract() {
+    if (simId) {
+      labProgress.markCompleted(simId);
+    }
+  }
+
+  function handleModeClick(fn: () => void) {
+    fn();
+    if (simId) {
+      labProgress.recordModeSwitch(simId);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="mb-7">
-        <Link
-          to={backTo}
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{backLabel}</span>
-        </Link>
+      <div className="mb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <Link
+            to={backTo}
+            className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{backLabel}</span>
+          </Link>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold tracking-[-0.03em] text-zinc-50">
-          {title}
-        </h1>
-        <p className="mt-2.5 max-w-2xl text-sm sm:text-base leading-relaxed text-zinc-400">
-          {subtitle}
-        </p>
+          <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold tracking-[-0.03em] text-zinc-50">
+            {title}
+          </h1>
+          <p className="mt-2.5 max-w-2xl text-sm sm:text-base leading-relaxed text-zinc-400">
+            {subtitle}
+          </p>
+        </div>
+
+        {/* Live Experiment Completion Pill */}
+        {simId && (
+          <div
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+              isCompleted
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                : 'border-white/10 bg-white/[0.03] text-zinc-400'
+            }`}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>{isCompleted ? 'Experiment Completed' : 'Interact to complete'}</span>
+          </div>
+        )}
       </div>
 
       {/* Elevated glassmorphic simulation frame */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#050507] ring-1 ring-white/[0.04] shadow-2xl shadow-black/70">
+      <div
+        onPointerDown={handleCanvasInteract}
+        className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#050507] ring-1 ring-white/[0.04] shadow-2xl shadow-black/70"
+      >
         {children}
 
         <div className="absolute left-3.5 top-3.5 pointer-events-none rounded-lg border border-white/10 bg-black/65 px-2.5 py-1 font-mono text-[11px] text-zinc-300 backdrop-blur-md">
@@ -64,7 +122,7 @@ export function SimulationLayout({
         <div className="absolute right-3.5 top-3.5 flex items-center gap-1 rounded-xl border border-white/10 bg-black/70 p-1 backdrop-blur-xl">
           <button
             type="button"
-            onClick={modeA.onClick}
+            onClick={() => handleModeClick(modeA.onClick)}
             className={`relative rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
               modeA.active ? 'text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
             }`}
@@ -81,7 +139,7 @@ export function SimulationLayout({
 
           <button
             type="button"
-            onClick={modeB.onClick}
+            onClick={() => handleModeClick(modeB.onClick)}
             className={`relative rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
               modeB.active ? 'text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
             }`}
@@ -127,6 +185,43 @@ export function SimulationLayout({
           </motion.div>
         ))}
       </section>
+
+      {/* Related Experiments */}
+      {relatedSims.length > 0 && (
+        <section className="mt-14 border-t border-white/[0.07] pt-8">
+          <div className="mb-5 flex items-baseline justify-between">
+            <h2 className="font-mono text-xs uppercase tracking-widest text-zinc-400">
+              Explore Next
+            </h2>
+            <Link
+              to={backTo}
+              className="text-xs text-zinc-400 hover:text-zinc-100 transition-colors"
+            >
+              View all in {currentSim?.categoryId}
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {relatedSims.map((sim) => (
+              <Link
+                key={sim.id}
+                to={sim.route ?? '/'}
+                className="group flex flex-col justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 hover:border-white/20 hover:bg-white/[0.04] transition-all"
+              >
+                <div>
+                  <span className="font-mono text-[10px] text-zinc-500">{sim.category}</span>
+                  <h3 className="mt-1 text-sm font-semibold text-zinc-100 group-hover:text-white">
+                    {sim.title}
+                  </h3>
+                </div>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs text-zinc-400 group-hover:text-zinc-200">
+                  <span>Open</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

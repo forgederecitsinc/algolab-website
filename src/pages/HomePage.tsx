@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, Atom, Cpu, Orbit, Sparkles, Wifi } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Atom, Cpu, History, Orbit, Search, Sparkles, Wifi } from 'lucide-react';
 import { CATEGORIES, SIMULATIONS, SITE_CONFIG, type CategoryId } from '../config/site';
 import { HeroField } from '../components/HeroField';
+import { HeroSandbox } from '../components/HeroSandbox';
 import { LiveSimulationCard, UpcomingSimulationCard } from '../components/SimulationCard';
+import { labProgress } from '../state/labProgress';
 
 type FilterTab = 'all' | 'space' | 'tech' | 'mechanical' | 'computer-science';
 
@@ -12,6 +14,8 @@ const FEATURED_IDS = ['black-holes', 'gravitational-waves', 'wifi', 'sorting'];
 
 export function HomePage() {
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [searchText, setSearchText] = useState('');
+  const progress = useSyncExternalStore(labProgress.subscribe, labProgress.getSnapshot);
 
   const liveSims = useMemo(() => SIMULATIONS.filter((s) => s.status === 'live'), []);
   const upcomingSims = useMemo(() => SIMULATIONS.filter((s) => s.status === 'coming-soon'), []);
@@ -20,10 +24,40 @@ export function HomePage() {
     [liveSims],
   );
 
+  const lastVisitedSim = useMemo(
+    () => liveSims.find((s) => s.id === progress.lastVisitedId) ?? null,
+    [liveSims, progress.lastVisitedId],
+  );
+
+  const recentSims = useMemo(
+    () =>
+      progress.recentIds
+        .map((id) => liveSims.find((s) => s.id === id))
+        .filter((s): s is NonNullable<typeof s> => Boolean(s)),
+    [liveSims, progress.recentIds],
+  );
+
+  const recommendedSims = useMemo(() => {
+    const uncompleted = liveSims.filter((s) => !progress.completedIds.includes(s.id));
+    if (lastVisitedSim) {
+      const sameCat = uncompleted.filter((s) => s.categoryId === lastVisitedSim.categoryId);
+      if (sameCat.length > 0) return sameCat.slice(0, 3);
+    }
+    return uncompleted.slice(0, 3);
+  }, [liveSims, progress.completedIds, lastVisitedSim]);
+
   const visibleSims = useMemo(() => {
-    if (filter === 'all') return liveSims;
-    return liveSims.filter((s) => s.categoryId === filter);
-  }, [filter, liveSims]);
+    const q = searchText.trim().toLowerCase();
+    return liveSims.filter((s) => {
+      const matchesCat = filter === 'all' || s.categoryId === filter;
+      const matchesQuery =
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        s.tags.some((t) => t.toLowerCase().includes(q));
+      return matchesCat && matchesQuery;
+    });
+  }, [filter, liveSims, searchText]);
 
   const filterTabs: { id: FilterTab; label: string }[] = [
     { id: 'all', label: `All (${liveSims.length})` },
@@ -35,54 +69,125 @@ export function HomePage() {
 
   return (
     <div className="relative">
-      {/* Elevated Interactive Hero */}
+      {/* Elevated Interactive Hero with Live Sandbox */}
       <section className="relative overflow-hidden border-b border-white/[0.06]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-subtle-grid" />
         <HeroField />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 lg:py-32">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
-          >
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-              <span>{liveSims.length} interactive physics &amp; CS labs</span>
-            </div>
+        <div className="relative z-10 mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:py-28">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-7"
+            >
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md">
+                <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                <span>
+                  {lastVisitedSim
+                    ? `Welcome back · ${progress.completedIds.length}/${liveSims.length} experiments completed`
+                    : `${liveSims.length} interactive physics & CS labs`}
+                </span>
+              </div>
 
-            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-zinc-50 sm:text-6xl lg:text-[4.25rem] leading-[1.06]">
-              See how complex systems{' '}
-              <span className="bg-gradient-to-r from-sky-300 via-zinc-100 to-violet-300 bg-clip-text text-transparent">
-                actually work.
-              </span>
-            </h1>
+              <h1 className="text-4xl font-semibold tracking-[-0.035em] text-zinc-50 sm:text-5xl lg:text-[3.85rem] leading-[1.06]">
+                See how complex systems{' '}
+                <span className="bg-gradient-to-r from-sky-300 via-zinc-100 to-violet-300 bg-clip-text text-transparent">
+                  actually work.
+                </span>
+              </h1>
 
-            <p className="mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-zinc-400">
-              {SITE_CONFIG.description}
-            </p>
+              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-zinc-400">
+                {SITE_CONFIG.description}
+              </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3.5">
-              <Link
-                to="/simulations/black-holes"
-                className="group inline-flex items-center gap-2 rounded-full bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-950 shadow-lg shadow-white/5 hover:bg-white transition-all"
-              >
-                <span>Launch Black Hole Lab</span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-              <a
-                href="#simulations"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-medium text-zinc-200 backdrop-blur-md hover:border-white/20 hover:bg-white/[0.07] transition-all"
-              >
-                <span>Explore Catalog</span>
-              </a>
-            </div>
-          </motion.div>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                {lastVisitedSim ? (
+                  <Link
+                    to={lastVisitedSim.route ?? '/simulations/black-holes'}
+                    className="group inline-flex items-center gap-2 rounded-full bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-950 shadow-lg shadow-white/5 hover:bg-white transition-all"
+                  >
+                    <span>Continue: {lastVisitedSim.title}</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                  </Link>
+                ) : (
+                  <Link
+                    to="/simulations/black-holes"
+                    className="group inline-flex items-center gap-2 rounded-full bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-950 shadow-lg shadow-white/5 hover:bg-white transition-all"
+                  >
+                    <span>Launch Black Hole Lab</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                  </Link>
+                )}
+                <a
+                  href="#simulations"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-medium text-zinc-200 backdrop-blur-md hover:border-white/20 hover:bg-white/[0.07] transition-all"
+                >
+                  <span>Browse All {liveSims.length}</span>
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Interactive "Try It Yourself" Mini-Lab */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-5"
+            >
+              <HeroSandbox />
+            </motion.div>
+          </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 space-y-24">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 space-y-20">
+        {/* Personalized Recently Explored + Recommended Next (shown after first visit) */}
+        {recentSims.length > 0 && (
+          <section className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 sm:p-6">
+              <div className="mb-4 flex items-center gap-2 text-xs font-medium text-zinc-300">
+                <History className="h-3.5 w-3.5 text-sky-400" />
+                <span>Recently Explored</span>
+              </div>
+              <div className="space-y-2">
+                {recentSims.map((sim) => (
+                  <Link
+                    key={sim.id}
+                    to={sim.route ?? '/'}
+                    className="flex items-center justify-between rounded-xl border border-white/[0.05] bg-white/[0.02] px-3.5 py-2.5 text-sm hover:border-white/15 hover:bg-white/[0.05] transition-colors"
+                  >
+                    <span className="font-medium text-zinc-100">{sim.title}</span>
+                    <span className="font-mono text-[11px] text-zinc-500">{sim.category}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {recommendedSims.length > 0 && (
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 sm:p-6">
+                <div className="mb-4 flex items-center gap-2 text-xs font-medium text-zinc-300">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Recommended Next</span>
+                </div>
+                <div className="space-y-2">
+                  {recommendedSims.map((sim) => (
+                    <Link
+                      key={sim.id}
+                      to={sim.route ?? '/'}
+                      className="flex items-center justify-between rounded-xl border border-white/[0.05] bg-white/[0.02] px-3.5 py-2.5 text-sm hover:border-white/15 hover:bg-white/[0.05] transition-colors"
+                    >
+                      <span className="font-medium text-zinc-100">{sim.title}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Flagship Highlights Bento */}
         <section>
           <div className="mb-7 flex items-end justify-between">
@@ -192,16 +297,28 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Filterable Full Simulations Catalog */}
+        {/* Filterable + Searchable Full Simulations Catalog */}
         <section id="simulations">
-          <div className="mb-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.07] pb-4">
-            <div>
+          <div className="mb-7 flex flex-col gap-4 border-b border-white/[0.07] pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-50">
                 All Interactive Simulations
               </h2>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Filter simulations..."
+                  aria-label="Filter simulations"
+                  className="w-full rounded-full border border-white/[0.08] bg-white/[0.03] py-1.5 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-white/20 focus:outline-none"
+                />
+              </div>
             </div>
 
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.025] p-1">
+            <div className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.025] p-1">
               {filterTabs.map((tab) => {
                 const isActive = filter === tab.id;
                 return (

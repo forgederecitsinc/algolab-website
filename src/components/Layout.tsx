@@ -1,9 +1,24 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Cpu, Menu, Search, Volume2, VolumeX, X } from 'lucide-react';
+import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Compass,
+  Cpu,
+  Lock,
+  Menu,
+  Search,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { CATEGORIES, SIMULATIONS, SITE_CONFIG } from '../config/site';
 import { soundEngine } from '../audio/soundEngine';
+import { ACHIEVEMENTS, labProgress } from '../state/labProgress';
+import { AchievementToast } from './AchievementToast';
+import { LabGuide } from './LabGuide';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -14,7 +29,14 @@ export function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [awardsOpen, setAwardsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const logoClicksRef = useRef<number>(0);
+
+  const { scrollY } = useScroll();
+  const ambientY = useTransform(scrollY, [0, 1200], [0, -70]);
+
+  const progress = useSyncExternalStore(labProgress.subscribe, labProgress.getSnapshot);
 
   const isMuted = useSyncExternalStore(
     (cb) => soundEngine.subscribe(cb),
@@ -31,9 +53,11 @@ export function Layout({ children }: LayoutProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setAwardsOpen(false);
         setSearchOpen((prev) => !prev);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
+        setAwardsOpen(false);
         setMobileOpen(false);
       }
     };
@@ -70,7 +94,7 @@ export function Layout({ children }: LayoutProps) {
   const liveSimulations = useMemo(() => SIMULATIONS.filter((s) => s.status === 'live'), []);
   const filteredSims = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return liveSimulations.slice(0, 7);
+    if (!q) return liveSimulations.slice(0, 8);
     return liveSimulations.filter(
       (s) =>
         s.title.toLowerCase().includes(q) ||
@@ -89,7 +113,16 @@ export function Layout({ children }: LayoutProps) {
     if (target.closest('a')) {
       setMobileOpen(false);
       setSearchOpen(false);
+      setAwardsOpen(false);
       setQuery('');
+    }
+  }
+
+  function handleLogoClick() {
+    logoClicksRef.current += 1;
+    if (logoClicksRef.current >= 5) {
+      logoClicksRef.current = 0;
+      labProgress.unlockEasterEgg();
     }
   }
 
@@ -98,10 +131,11 @@ export function Layout({ children }: LayoutProps) {
       onClick={handleGlobalClick}
       className="relative min-h-screen flex flex-col bg-[#050507] text-zinc-100"
     >
-      {/* Lightweight ambient background layers */}
-      <div
+      {/* Scroll-reactive ambient background layers */}
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-ambient-radial"
+        style={{ y: ambientY }}
+        className="pointer-events-none fixed inset-0 bg-ambient-radial will-change-transform"
       />
       <div
         aria-hidden="true"
@@ -113,6 +147,7 @@ export function Layout({ children }: LayoutProps) {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             to="/"
+            onClick={handleLogoClick}
             className="flex items-center gap-2.5 font-semibold tracking-tight text-zinc-100 hover:text-white transition-colors shrink-0"
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-zinc-100 shadow-inner shadow-white/5">
@@ -165,7 +200,7 @@ export function Layout({ children }: LayoutProps) {
             })}
           </nav>
 
-          {/* Right actions: Search (Cmd+K), Sound toggle, Mobile menu */}
+          {/* Right actions: Search (Cmd+K), Achievements, Guide, Sound toggle, Mobile menu */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -178,6 +213,29 @@ export function Layout({ children }: LayoutProps) {
               <kbd className="hidden lg:inline-block rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
                 ⌘K
               </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAwardsOpen(true)}
+              title="Exploration milestones"
+              aria-label="Exploration milestones"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-xs text-zinc-300 hover:border-white/15 hover:text-white transition-colors"
+            >
+              <Award className="h-3.5 w-3.5 text-amber-300" />
+              <span className="font-mono text-[11px] tabular-nums">
+                {progress.completedIds.length}/{liveSimulations.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => labProgress.reopenGuide()}
+              title="Lab Assistant"
+              aria-label="Open Lab Assistant"
+              className="hidden sm:inline-flex rounded-lg border border-white/[0.06] bg-white/[0.02] p-1.5 text-zinc-400 hover:border-white/15 hover:text-zinc-100 transition-colors"
+            >
+              <Compass className="h-4 w-4" />
             </button>
 
             <button
@@ -276,12 +334,18 @@ export function Layout({ children }: LayoutProps) {
             <Link to="/tech" className="hover:text-zinc-300 transition-colors">
               Tech
             </Link>
+            <Link to="/mechanical" className="hover:text-zinc-300 transition-colors">
+              Mechanical
+            </Link>
             <Link to="/computer-science" className="hover:text-zinc-300 transition-colors">
               CS
             </Link>
           </div>
         </div>
       </footer>
+
+      <LabGuide />
+      <AchievementToast />
 
       {/* Command-K Quick Jump Modal */}
       <AnimatePresence>
@@ -310,7 +374,13 @@ export function Layout({ children }: LayoutProps) {
                   type="text"
                   autoFocus
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setQuery(val);
+                    if (val.trim().toLowerCase() === 'singularity') {
+                      labProgress.unlockEasterEgg();
+                    }
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && filteredSims[0]?.route) {
                       setSearchOpen(false);
@@ -318,7 +388,7 @@ export function Layout({ children }: LayoutProps) {
                       navigate(filteredSims[0].route);
                     }
                   }}
-                  placeholder="Jump to a simulation (e.g. Black Holes, Wi-Fi, GPS, Sorting)..."
+                  placeholder="Jump to a simulation (e.g. Black Holes, Wi-Fi, Gears, Sorting)..."
                   className="w-full bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
                 />
                 <button
@@ -355,6 +425,122 @@ export function Layout({ children }: LayoutProps) {
                     </button>
                   ))
                 )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Exploration Progress & Achievements Modal */}
+      <AnimatePresence>
+        {awardsOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setAwardsOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-label="Laboratory Progress & Milestones"
+              className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b10] p-6 shadow-2xl shadow-black/80"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-zinc-50">Lab Progress</h2>
+                  <p className="text-xs text-zinc-400">
+                    Stored locally on your device · No account needed
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAwardsOpen(false)}
+                  aria-label="Close progress dialog"
+                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Overall completion bar */}
+              <div className="mt-5 rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-zinc-300">Experiments Completed</span>
+                  <span className="font-mono font-medium text-zinc-100 tabular-nums">
+                    {progress.completedIds.length} / {liveSimulations.length}
+                  </span>
+                </div>
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{
+                      width: `${Math.round((progress.completedIds.length / Math.max(1, liveSimulations.length)) * 100)}%`,
+                    }}
+                    transition={{ duration: 0.5, ease: 'easeOut' }}
+                    className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"
+                  />
+                </div>
+              </div>
+
+              {/* Milestones */}
+              <div className="mt-5 space-y-2.5">
+                {ACHIEVEMENTS.map((a) => {
+                  const unlocked = progress.unlockedAchievements.includes(a.id);
+                  return (
+                    <div
+                      key={a.id}
+                      className={`flex items-center gap-3 rounded-xl border p-3 ${
+                        unlocked
+                          ? 'border-amber-400/25 bg-amber-400/[0.06]'
+                          : 'border-white/[0.06] bg-white/[0.015] opacity-65'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                          unlocked
+                            ? 'bg-amber-400/20 text-amber-300'
+                            : 'bg-white/[0.04] text-zinc-500'
+                        }`}
+                      >
+                        {unlocked ? (
+                          <CheckCircle2 className="h-4 w-4" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                      <div>
+                        <div className="text-xs font-semibold text-zinc-100">
+                          {a.secret && !unlocked ? 'Hidden Discovery' : a.title}
+                        </div>
+                        <div className="text-[11px] text-zinc-400">
+                          {a.secret && !unlocked
+                            ? 'Hint: Try clicking the AlgoLab logo 5 times.'
+                            : a.description}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-4 text-[11px] text-zinc-500">
+                <span>
+                  {progress.unlockedAchievements.length} / {ACHIEVEMENTS.length} milestones
+                </span>
+                <button
+                  type="button"
+                  onClick={() => labProgress.resetProgress()}
+                  className="text-zinc-500 hover:text-rose-300 transition-colors"
+                >
+                  Reset local progress
+                </button>
               </div>
             </motion.div>
           </motion.div>
