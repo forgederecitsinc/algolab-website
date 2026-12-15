@@ -10,6 +10,7 @@ import { PlayStationPage } from './pages/PlayStationPage';
 import { HeadphonesPage } from './pages/HeadphonesPage';
 import { TechSimulationPage } from './pages/TechSimulationPage';
 import { SpaceSimulationPage } from './pages/SpaceSimulationPage';
+import { MechanicalSimulationPage } from './pages/MechanicalSimulationPage';
 import { CATEGORIES } from './config/site';
 
 export function App() {
@@ -45,6 +46,13 @@ export function App() {
           <Route path="/simulations/lagrange-points" element={<SpaceSimulationPage id="lagrange-points" />} />
           <Route path="/simulations/pulsars" element={<SpaceSimulationPage id="pulsars" />} />
           <Route path="/simulations/rockets" element={<SpaceSimulationPage id="rockets" />} />
+          <Route path="/simulations/escapement" element={<MechanicalSimulationPage id="escapement" />} />
+          <Route path="/simulations/engine" element={<MechanicalSimulationPage id="engine" />} />
+          <Route path="/simulations/gears" element={<MechanicalSimulationPage id="gears" />} />
+          <Route path="/simulations/airfoil" element={<MechanicalSimulationPage id="airfoil" />} />
+          <Route path="/simulations/suspension" element={<MechanicalSimulationPage id="suspension" />} />
+          <Route path="/simulations/differential" element={<MechanicalSimulationPage id="differential" />} />
+          <Route path="/simulations/jet-engine" element={<MechanicalSimulationPage id="jet-engine" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

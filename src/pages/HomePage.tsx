@@ -6,7 +6,7 @@ import { CATEGORIES, SIMULATIONS, SITE_CONFIG, type CategoryId } from '../config
 import { HeroField } from '../components/HeroField';
 import { LiveSimulationCard, UpcomingSimulationCard } from '../components/SimulationCard';
 
-type FilterTab = 'all' | 'space' | 'tech' | 'computer-science';
+type FilterTab = 'all' | 'space' | 'tech' | 'mechanical' | 'computer-science';
 
 const FEATURED_IDS = ['black-holes', 'gravitational-waves', 'wifi', 'sorting'];
 
@@ -29,6 +29,7 @@ export function HomePage() {
     { id: 'all', label: `All (${liveSims.length})` },
     { id: 'space', label: 'Space' },
     { id: 'tech', label: 'Tech' },
+    { id: 'mechanical', label: 'Mechanical' },
     { id: 'computer-science', label: 'Computer Science' },
   ];
 
