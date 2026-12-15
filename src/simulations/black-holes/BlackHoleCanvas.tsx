@@ -110,56 +110,21 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
         ctx.fill();
       }
 
-      // 2. Subtle warped spacetime grid
-      const spacing = 38;
-      ctx.strokeStyle = 'rgba(161, 161, 170, 0.08)';
-      ctx.lineWidth = 1;
-      const warpPoint = (gx: number, gy: number): [number, number] => {
-        const dx = gx - cx;
-        const dy = gy - cy;
-        const r = Math.hypot(dx, dy);
-        if (r < 1) return [cx, cy];
-        const pull = Math.min(r * 0.85, (rs * rs * 1.45) / Math.max(r, rs * 0.9));
-        return [gx - (dx / r) * pull, gy - (dy / r) * pull];
-      };
-      for (let x = (w % spacing) / 2; x <= w; x += spacing) {
-        ctx.beginPath();
-        for (let y = 0; y <= h; y += 14) {
-          const [wx, wy] = warpPoint(x, y);
-          if (y === 0) ctx.moveTo(wx, wy);
-          else ctx.lineTo(wx, wy);
-        }
-        ctx.stroke();
-      }
-      for (let y = (h % spacing) / 2; y <= h; y += spacing) {
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 14) {
-          const [wx, wy] = warpPoint(x, y);
-          if (x === 0) ctx.moveTo(wx, wy);
-          else ctx.lineTo(wx, wy);
-        }
-        ctx.stroke();
-      }
-
-      // 3. Ambient gravitational halo + lensed upper/lower Einstein ring
-      const outerHalo = ctx.createRadialGradient(cx, cy, rs * 0.9, cx, cy, rs * 5.2);
-      outerHalo.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
-      outerHalo.addColorStop(0.28, 'rgba(139, 92, 246, 0.16)');
-      outerHalo.addColorStop(0.6, 'rgba(56, 189, 248, 0.05)');
+      // 2. Subtle warm gravitational halo + thin photon ring
+      const outerHalo = ctx.createRadialGradient(cx, cy, rs * 0.95, cx, cy, rs * 4.4);
+      outerHalo.addColorStop(0, 'rgba(245, 158, 11, 0.22)');
+      outerHalo.addColorStop(0.35, 'rgba(217, 119, 6, 0.07)');
       outerHalo.addColorStop(1, 'rgba(9, 9, 11, 0)');
       ctx.fillStyle = outerHalo;
       ctx.beginPath();
-      ctx.arc(cx, cy, rs * 5.2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rs * 4.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lensed photon ring halo (simulates light bent over the top/bottom of the disk)
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, rs * 1.48, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(253, 186, 116, 0.35)';
-      ctx.lineWidth = 3;
-      ctx.shadowColor = 'rgba(251, 146, 60, 0.8)';
-      ctx.shadowBlur = 16;
+      ctx.strokeStyle = 'rgba(253, 224, 171, 0.28)';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.restore();
 

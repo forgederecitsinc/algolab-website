@@ -9,11 +9,11 @@ export function BlackHolesPage() {
   const [resetSignal, setResetSignal] = useState<number>(0);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-14">
       <div className="mb-6">
         <Link
           to="/space"
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-violet-400 transition-colors"
+          className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Space</span>
@@ -28,7 +28,7 @@ export function BlackHolesPage() {
       </div>
 
       {/* Minimal, edge-to-edge simulation */}
-      <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-violet-950/20">
+      <div className="relative overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950">
         <BlackHoleCanvas launchKind={launchKind} resetSignal={resetSignal} />
 
         {/* Subtle floating controls */}
