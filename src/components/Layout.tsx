@@ -10,6 +10,7 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const isSorting = location.pathname.startsWith('/simulations/sorting');
   const isBlackHoles = location.pathname.startsWith('/simulations/black-holes');
+  const isWifi = location.pathname.startsWith('/simulations/wifi');
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100">
@@ -44,7 +45,8 @@ export function Layout({ children }: LayoutProps) {
               const isActive =
                 location.pathname === cat.route ||
                 (cat.id === 'computer-science' && isSorting) ||
-                (cat.id === 'space' && isBlackHoles);
+                (cat.id === 'space' && isBlackHoles) ||
+                (cat.id === 'tech' && isWifi);
 
               return (
                 <Link

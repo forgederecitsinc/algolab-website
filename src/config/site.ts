@@ -59,8 +59,8 @@ export const CATEGORIES: CategoryEntry[] = [
     label: 'Tech',
     route: '/tech',
     description:
-      'Semiconductors, CPUs, memory hierarchies, displays, and modern hardware systems.',
-    status: 'loading',
+      'Wireless networking, semiconductors, CPUs, memory hierarchies, and modern hardware systems.',
+    status: 'live',
     accent: 'emerald',
   },
   {
@@ -104,6 +104,18 @@ export const SIMULATIONS: SimulationEntry[] = [
     route: '/simulations/sorting',
     tags: ['O(n²) vs O(n log n)', 'Code Trace', 'Race Mode'],
     accent: 'cyan',
+  },
+  {
+    id: 'wifi',
+    categoryId: 'tech',
+    title: 'How Wi-Fi Works',
+    subtitle:
+      'Drag devices and walls around a router to see how radio waves, 2.4 GHz vs. 5 GHz bands, and signal attenuation affect wireless speed.',
+    category: 'Wireless',
+    status: 'live',
+    route: '/simulations/wifi',
+    tags: ['Radio Waves', '2.4 vs 5 GHz', 'Signal Loss'],
+    accent: 'emerald',
   },
   {
     id: 'black-holes',

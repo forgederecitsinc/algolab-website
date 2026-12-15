@@ -4,6 +4,7 @@ import { HomePage } from './pages/HomePage';
 import { CategoryPage } from './pages/CategoryPage';
 import { SortingPage } from './pages/SortingPage';
 import { BlackHolesPage } from './pages/BlackHolesPage';
+import { WifiPage } from './pages/WifiPage';
 import { CATEGORIES } from './config/site';
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
           ))}
           <Route path="/simulations/sorting" element={<SortingPage />} />
           <Route path="/simulations/black-holes" element={<BlackHolesPage />} />
+          <Route path="/simulations/wifi" element={<WifiPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
