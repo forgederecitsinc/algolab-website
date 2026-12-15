@@ -16,7 +16,9 @@ export function Layout({ children }: LayoutProps) {
   );
   const isSorting = location.pathname.startsWith('/simulations/sorting');
   const isBlackHoles = location.pathname.startsWith('/simulations/black-holes');
-  const isWifi = location.pathname.startsWith('/simulations/wifi');
+  const isWifi =
+    location.pathname.startsWith('/simulations/wifi') ||
+    location.pathname.startsWith('/simulations/playstation');
 
   useEffect(() => {
     const matchedSim = SIMULATIONS.find((s) => s.route === location.pathname);

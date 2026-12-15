@@ -118,6 +118,18 @@ export const SIMULATIONS: SimulationEntry[] = [
     accent: 'emerald',
   },
   {
+    id: 'playstation',
+    categoryId: 'tech',
+    title: 'How PlayStation Works',
+    subtitle:
+      'Trace a DualSense button press through the custom SSD, unified Zen 2 + RDNA 2 APU, and 4K display pipeline in real time.',
+    category: 'Consoles',
+    status: 'live',
+    route: '/simulations/playstation',
+    tags: ['Custom SSD', 'Unified APU', 'Ray Tracing'],
+    accent: 'cyan',
+  },
+  {
     id: 'black-holes',
     categoryId: 'space',
     title: 'How Black Holes Work',
