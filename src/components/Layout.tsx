@@ -14,12 +14,9 @@ export function Layout({ children }: LayoutProps) {
     (cb) => soundEngine.subscribe(cb),
     () => soundEngine.isMuted(),
   );
-  const isSorting = location.pathname.startsWith('/simulations/sorting');
-  const isBlackHoles = location.pathname.startsWith('/simulations/black-holes');
-  const isWifi =
-    location.pathname.startsWith('/simulations/wifi') ||
-    location.pathname.startsWith('/simulations/playstation') ||
-    location.pathname.startsWith('/simulations/headphones');
+  const activeCategoryId =
+    SIMULATIONS.find((s) => location.pathname.startsWith(s.route ?? '__none__'))?.categoryId ??
+    CATEGORIES.find((c) => c.route === location.pathname)?.id;
 
   useEffect(() => {
     const matchedSim = SIMULATIONS.find((s) => s.route === location.pathname);
@@ -88,11 +85,7 @@ export function Layout({ children }: LayoutProps) {
             </Link>
 
             {CATEGORIES.map((cat) => {
-              const isActive =
-                location.pathname === cat.route ||
-                (cat.id === 'computer-science' && isSorting) ||
-                (cat.id === 'space' && isBlackHoles) ||
-                (cat.id === 'tech' && isWifi);
+              const isActive = activeCategoryId === cat.id;
 
               return (
                 <Link

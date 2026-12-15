@@ -45,4 +45,39 @@
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/touchscreen</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/oled</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/battery</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/gps</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/fiber-optics</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/wireless-charging</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/camera</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
 </urlset>
