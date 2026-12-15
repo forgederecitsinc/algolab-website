@@ -178,7 +178,7 @@ export function CameraCanvas({ mode, resetSignal }: CameraCanvasProps) {
         draggingRef.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
         updateLens(e);
-        soundEngine.playClick();
+        soundEngine.playCameraShutter();
       }}
       onPointerMove={(e) => {
         if (draggingRef.current) updateLens(e);

@@ -166,7 +166,8 @@ export function AirfoilCanvas({ mode, resetSignal }: AirfoilCanvasProps) {
       onPointerDown={(e) => {
         draggingRef.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
-        soundEngine.playClick();
+        const deg = (aoaRef.current.current * 180) / Math.PI;
+        soundEngine.playAirfoilFlow(Math.abs(deg) > 16);
       }}
       onPointerMove={(e) => {
         if (!draggingRef.current) return;

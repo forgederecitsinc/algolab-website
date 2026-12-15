@@ -212,7 +212,7 @@ export function FiberOpticsCanvas({ mode, resetSignal }: FiberOpticsCanvasProps)
         draggingRef.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
         updateAngle(e);
-        soundEngine.playClick();
+        soundEngine.playSpaceLaunch(Math.abs(targetAngleRef.current) <= 0.62);
       }}
       onPointerMove={(e) => {
         if (draggingRef.current) updateAngle(e);

@@ -27,6 +27,7 @@ export function JetEngineCanvas({ mode, resetSignal }: JetEngineCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const throttleRef = useRef<{ target: number; current: number }>({ target: 0.72, current: 0.72 });
   const particlesRef = useRef<AirParticle[]>(INITIAL_PARTICLES.map((p) => ({ ...p })));
+  const lastThrustSoundRef = useRef<number>(0);
 
   useEffect(() => {
     throttleRef.current.target = 0.72;
@@ -180,9 +181,15 @@ export function JetEngineCanvas({ mode, resetSignal }: JetEngineCanvasProps) {
       ref={canvasRef}
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        throttleRef.current.target = Math.max(0.15, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const next = Math.max(0.15, Math.min(1, (e.clientX - rect.left) / rect.width));
+        throttleRef.current.target = next;
+        const now = performance.now();
+        if (now - lastThrustSoundRef.current > 240) {
+          lastThrustSoundRef.current = now;
+          soundEngine.playJetThrust(next);
+        }
       }}
-      onPointerDown={() => soundEngine.playClick()}
+      onPointerDown={() => soundEngine.playJetThrust(throttleRef.current.current)}
       className="block h-[420px] sm:h-[500px] w-full cursor-ew-resize touch-none"
     />
   );

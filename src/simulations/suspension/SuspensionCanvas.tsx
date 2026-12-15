@@ -188,7 +188,7 @@ export function SuspensionCanvas({ mode, resetSignal }: SuspensionCanvasProps) {
       ref={canvasRef}
       onPointerDown={() => {
         simRef.current.chassisVy = -9.5;
-        soundEngine.playClick();
+        soundEngine.playSuspensionBounce(mode === 'damped');
       }}
       className="block h-[420px] sm:h-[500px] w-full cursor-pointer touch-none"
     />

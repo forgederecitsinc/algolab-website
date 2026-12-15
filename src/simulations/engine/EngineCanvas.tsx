@@ -14,6 +14,7 @@ export function EngineCanvas({ mode, resetSignal }: EngineCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rpmTargetRef = useRef<number>(1800);
   const rpmRef = useRef<number>(1800);
+  const lastPulseRef = useRef<number>(0);
 
   useEffect(() => {
     rpmTargetRef.current = 1800;
@@ -126,6 +127,10 @@ export function EngineCanvas({ mode, resetSignal }: EngineCanvasProps) {
 
         // Spark Plug flash at TDC of Power stroke
         if (strokeIdx === 2 && strokeProgress < 0.25) {
+          if (now - lastPulseRef.current > 95) {
+            lastPulseRef.current = now;
+            soundEngine.playEnginePulse(rpmRef.current, true);
+          }
           ctx.fillStyle = '#fef3c7';
           ctx.shadowColor = '#fbbf24';
           ctx.shadowBlur = 16;

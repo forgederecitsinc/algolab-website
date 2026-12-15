@@ -56,7 +56,7 @@ export function EscapementCanvas({ mode, resetSignal }: EscapementCanvasProps) {
         st.balanceVel += currSign * 0.014 * st.mainspringTension;
         st.balanceVel = Math.max(-0.14, Math.min(0.14, st.balanceVel));
         st.mainspringTension = Math.max(0.05, st.mainspringTension - 0.0015);
-        soundEngine.playPacketPing(currSign > 0 ? 0.85 : 0.45);
+        soundEngine.playEscapementTick(currSign > 0);
       }
 
       st.escapeAngle += (st.escapeTarget - st.escapeAngle) * Math.min(1, 0.32 * dt);

@@ -156,8 +156,9 @@ export function GearsCanvas({ mode, resetSignal }: GearsCanvasProps) {
       onPointerDown={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        drivenTeethRef.current.target = Math.round(10 + nx * 26);
-        soundEngine.playClick();
+        const nextTeeth = Math.round(10 + nx * 26);
+        drivenTeethRef.current.target = nextTeeth;
+        soundEngine.playGearMesh(18 / nextTeeth);
       }}
       className="block h-[420px] sm:h-[500px] w-full cursor-ew-resize touch-none"
     />

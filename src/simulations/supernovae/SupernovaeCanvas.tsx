@@ -70,7 +70,7 @@ export function SupernovaeCanvas({ mode, resetSignal }: SupernovaeCanvasProps) {
         if (allAtCore) {
           s.phase = 'expanding';
           s.shockR = 14;
-          soundEngine.playHorizonCapture();
+          soundEngine.playSupernovaBlast();
           for (let i = 0; i < s.ejecta.length; i++) {
             s.ejecta[i].vr = 1.6 + (i % 6) * 0.35;
           }

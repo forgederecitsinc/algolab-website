@@ -169,7 +169,7 @@ export function DifferentialCanvas({ mode, resetSignal }: DifferentialCanvasProp
       onPointerDown={(e) => {
         draggingRef.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
-        soundEngine.playClick();
+        soundEngine.playGearMesh(1 + Math.abs(steerRef.current.current));
       }}
       onPointerMove={(e) => {
         if (!draggingRef.current) return;

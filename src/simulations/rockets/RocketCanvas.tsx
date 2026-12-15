@@ -73,7 +73,7 @@ export function RocketCanvas({ mode, resetSignal }: RocketCanvasProps) {
         s.fuel = Math.max(0, s.fuel - 0.0028 * dt);
         if (s.fuel < 0.45 && s.stage === 1) {
           s.stage = 2;
-          soundEngine.playClick();
+          soundEngine.playRocketLaunch(true);
         }
 
         const thrust = s.stage === 1 ? 0.056 : 0.068;
@@ -211,7 +211,7 @@ export function RocketCanvas({ mode, resetSignal }: RocketCanvasProps) {
     <canvas
       ref={canvasRef}
       onPointerDown={() => {
-        soundEngine.playSpaceLaunch(false);
+        soundEngine.playRocketLaunch(false);
         simRef.current = {
           x: 0,
           y: -92,

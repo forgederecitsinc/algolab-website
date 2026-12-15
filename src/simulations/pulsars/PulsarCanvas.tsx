@@ -43,10 +43,11 @@ export function PulsarCanvas({ mode, resetSignal }: PulsarCanvasProps) {
       spinAngle += spinSpeed * dt;
       const currSin = Math.sin(spinAngle);
 
-      // Subtle rhythmic pulse when beam sweeps past viewer line of sight
-      if (prevSin < 0 && currSin >= 0 && now - lastSweepPing > 340) {
+      // Subtle rhythmic radio-telescope sweep when beam crosses viewer line of sight
+      const minGap = mode === 'millisecond' ? 140 : 320;
+      if (prevSin < 0 && currSin >= 0 && now - lastSweepPing > minGap) {
         lastSweepPing = now;
-        soundEngine.playPacketPing(mode === 'millisecond' ? 0.9 : 0.45);
+        soundEngine.playPulsarSweep(mode === 'millisecond');
       }
 
       const canvas = canvasRef.current;

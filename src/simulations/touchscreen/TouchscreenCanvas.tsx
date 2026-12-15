@@ -200,7 +200,7 @@ export function TouchscreenCanvas({ mode, resetSignal }: TouchscreenCanvasProps)
       onPointerMove={(e) => updatePointer(e, true)}
       onPointerDown={(e) => {
         updatePointer(e, true);
-        soundEngine.playClick();
+        soundEngine.playGlassTap();
       }}
       onPointerLeave={() => {
         pointerRef.current.active = false;
