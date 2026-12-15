@@ -6,6 +6,7 @@ import { SortingPage } from './pages/SortingPage';
 import { BlackHolesPage } from './pages/BlackHolesPage';
 import { WifiPage } from './pages/WifiPage';
 import { PlayStationPage } from './pages/PlayStationPage';
+import { HeadphonesPage } from './pages/HeadphonesPage';
 import { CATEGORIES } from './config/site';
 
 export function App() {
@@ -25,6 +26,7 @@ export function App() {
           <Route path="/simulations/black-holes" element={<BlackHolesPage />} />
           <Route path="/simulations/wifi" element={<WifiPage />} />
           <Route path="/simulations/playstation" element={<PlayStationPage />} />
+          <Route path="/simulations/headphones" element={<HeadphonesPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

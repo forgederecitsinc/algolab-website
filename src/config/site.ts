@@ -130,6 +130,18 @@ export const SIMULATIONS: SimulationEntry[] = [
     accent: 'cyan',
   },
   {
+    id: 'headphones',
+    categoryId: 'tech',
+    title: 'How Headphones Work',
+    subtitle:
+      'Watch a voice coil and diaphragm push air molecules into sound waves—and see how active noise cancellation flattens outside noise.',
+    category: 'Acoustics',
+    status: 'live',
+    route: '/simulations/headphones',
+    tags: ['Voice Coil', 'Sound Waves', 'Noise Canceling'],
+    accent: 'amber',
+  },
+  {
     id: 'black-holes',
     categoryId: 'space',
     title: 'How Black Holes Work',
