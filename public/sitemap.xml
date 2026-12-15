@@ -80,4 +80,39 @@
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/gravitational-waves</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/orbits</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/gravity-assist</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/tides</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/lagrange-points</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/pulsars</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://forgederecitsinc.github.io/algolab-website/#/simulations/rockets</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
 </urlset>

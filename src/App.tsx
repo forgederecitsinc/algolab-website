@@ -8,6 +8,7 @@ import { WifiPage } from './pages/WifiPage';
 import { PlayStationPage } from './pages/PlayStationPage';
 import { HeadphonesPage } from './pages/HeadphonesPage';
 import { TechSimulationPage } from './pages/TechSimulationPage';
+import { SpaceSimulationPage } from './pages/SpaceSimulationPage';
 import { CATEGORIES } from './config/site';
 
 export function App() {
@@ -35,6 +36,13 @@ export function App() {
           <Route path="/simulations/fiber-optics" element={<TechSimulationPage id="fiber-optics" />} />
           <Route path="/simulations/wireless-charging" element={<TechSimulationPage id="wireless-charging" />} />
           <Route path="/simulations/camera" element={<TechSimulationPage id="camera" />} />
+          <Route path="/simulations/gravitational-waves" element={<SpaceSimulationPage id="gravitational-waves" />} />
+          <Route path="/simulations/orbits" element={<SpaceSimulationPage id="orbits" />} />
+          <Route path="/simulations/gravity-assist" element={<SpaceSimulationPage id="gravity-assist" />} />
+          <Route path="/simulations/tides" element={<SpaceSimulationPage id="tides" />} />
+          <Route path="/simulations/lagrange-points" element={<SpaceSimulationPage id="lagrange-points" />} />
+          <Route path="/simulations/pulsars" element={<SpaceSimulationPage id="pulsars" />} />
+          <Route path="/simulations/rockets" element={<SpaceSimulationPage id="rockets" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

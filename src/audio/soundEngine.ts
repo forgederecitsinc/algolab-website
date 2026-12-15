@@ -175,6 +175,29 @@ class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.24);
   }
+
+  /** Rising LIGO-style chirp for binary merger */
+  public playChirp() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(75, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.34);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.42);
+  }
 }
 
 export const soundEngine = new SoundEngine();
