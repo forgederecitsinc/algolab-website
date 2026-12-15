@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://forgederecitsinc.github.io/algolab-website/sitemap.xml

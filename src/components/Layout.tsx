@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Cpu } from 'lucide-react';
-import { CATEGORIES, SITE_CONFIG } from '../config/site';
+import { CATEGORIES, SIMULATIONS, SITE_CONFIG } from '../config/site';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -11,6 +12,31 @@ export function Layout({ children }: LayoutProps) {
   const isSorting = location.pathname.startsWith('/simulations/sorting');
   const isBlackHoles = location.pathname.startsWith('/simulations/black-holes');
   const isWifi = location.pathname.startsWith('/simulations/wifi');
+
+  useEffect(() => {
+    const matchedSim = SIMULATIONS.find((s) => s.route === location.pathname);
+    const matchedCat = CATEGORIES.find((c) => c.route === location.pathname);
+
+    const title = matchedSim
+      ? `${matchedSim.title} — ${SITE_CONFIG.name}`
+      : matchedCat
+        ? `${matchedCat.label} — ${SITE_CONFIG.name}`
+        : `${SITE_CONFIG.name} — Interactive Science, Tech & Algorithm Simulations`;
+
+    const description = matchedSim
+      ? matchedSim.subtitle
+      : matchedCat
+        ? matchedCat.description
+        : SITE_CONFIG.description;
+
+    document.title = title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', description);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', description);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100">
