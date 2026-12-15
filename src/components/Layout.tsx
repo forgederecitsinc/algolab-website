@@ -9,6 +9,7 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const isSorting = location.pathname.startsWith('/simulations/sorting');
+  const isBlackHoles = location.pathname.startsWith('/simulations/black-holes');
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 bg-tech-grid">
@@ -42,7 +43,8 @@ export function Layout({ children }: LayoutProps) {
             {CATEGORIES.map((cat) => {
               const isActive =
                 location.pathname === cat.route ||
-                (cat.id === 'computer-science' && isSorting);
+                (cat.id === 'computer-science' && isSorting) ||
+                (cat.id === 'space' && isBlackHoles);
 
               return (
                 <Link

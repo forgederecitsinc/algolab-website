@@ -24,7 +24,7 @@ export interface SimulationEntry {
 export const ACCENT_CLASSES: Record<SimulationEntry['accent'], string> = {
   cyan: 'border-cyan-500/30 hover:border-cyan-400/60 bg-cyan-500/5',
   emerald: 'border-zinc-800 bg-zinc-900/40',
-  violet: 'border-zinc-800 bg-zinc-900/40',
+  violet: 'border-violet-500/30 hover:border-violet-400/60 bg-violet-500/5',
   amber: 'border-zinc-800 bg-zinc-900/40',
   rose: 'border-zinc-800 bg-zinc-900/40',
 };
@@ -69,7 +69,7 @@ export const CATEGORIES: CategoryEntry[] = [
     route: '/space',
     description:
       'Orbital mechanics, rocket propulsion, gravity assists, and deep-space communications.',
-    status: 'loading',
+    status: 'live',
     accent: 'violet',
   },
   {
@@ -104,6 +104,18 @@ export const SIMULATIONS: SimulationEntry[] = [
     route: '/simulations/sorting',
     tags: ['O(n²) vs O(n log n)', 'Code Trace', 'Race Mode'],
     accent: 'cyan',
+  },
+  {
+    id: 'black-holes',
+    categoryId: 'space',
+    title: 'How Black Holes Work',
+    subtitle:
+      'Fire photons and matter probes past an event horizon to explore gravitational lensing, the photon sphere, time dilation, and tidal capture.',
+    category: 'Astrophysics',
+    status: 'live',
+    route: '/simulations/black-holes',
+    tags: ['Event Horizon', 'Gravitational Lensing', 'Time Dilation'],
+    accent: 'violet',
   },
   {
     id: 'pathfinding',

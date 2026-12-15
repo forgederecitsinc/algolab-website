@@ -39,27 +39,42 @@ export function LiveSimulationCard({ sim }: { sim: SimulationEntry }) {
           </div>
         </div>
 
-        {/* Decorative miniature sorting bar preview */}
+        {/* Decorative miniature preview */}
         <div className="flex flex-col items-start lg:items-end justify-between gap-4">
-          <div
-            aria-hidden="true"
-            className="flex h-24 w-48 items-end gap-1.5 rounded-xl border border-zinc-800/90 bg-zinc-950/90 p-3"
+          {sim.id === 'black-holes' ? (
+            <div
+              aria-hidden="true"
+              className="relative flex h-24 w-48 items-center justify-center overflow-hidden rounded-xl border border-zinc-800/90 bg-zinc-950/90 p-3"
+            >
+              <div className="absolute h-14 w-32 rounded-full border border-amber-400/35 rotate-[-14deg]" />
+              <div className="absolute h-12 w-12 rounded-full border border-dashed border-sky-400/40" />
+              <div className="relative h-7 w-7 rounded-full bg-black ring-2 ring-violet-400/70 shadow-[0_0_20px_rgba(139,92,246,0.55)]" />
+            </div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-24 w-48 items-end gap-1.5 rounded-xl border border-zinc-800/90 bg-zinc-950/90 p-3"
+            >
+              {[38, 72, 24, 90, 54, 65, 30, 82, 46, 95].map((h, idx) => (
+                <div
+                  key={idx}
+                  style={{ height: `${h}%` }}
+                  className={`flex-1 rounded-t-sm transition-all duration-300 ${
+                    idx === 3 || idx === 7
+                      ? 'bg-cyan-400'
+                      : idx === 1
+                        ? 'bg-amber-400'
+                        : 'bg-zinc-700 group-hover:bg-zinc-600'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+          <span
+            className={`inline-flex items-center gap-1.5 text-sm font-medium group-hover:translate-x-0.5 transition-transform ${
+              sim.accent === 'violet' ? 'text-violet-400' : 'text-cyan-400'
+            }`}
           >
-            {[38, 72, 24, 90, 54, 65, 30, 82, 46, 95].map((h, idx) => (
-              <div
-                key={idx}
-                style={{ height: `${h}%` }}
-                className={`flex-1 rounded-t-sm transition-all duration-300 ${
-                  idx === 3 || idx === 7
-                    ? 'bg-cyan-400'
-                    : idx === 1
-                      ? 'bg-amber-400'
-                      : 'bg-zinc-700 group-hover:bg-zinc-600'
-                }`}
-              />
-            ))}
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-400 group-hover:translate-x-0.5 transition-transform">
             <span>Open simulation</span>
             <ArrowRight className="h-4 w-4" />
           </span>

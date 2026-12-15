@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { CategoryPage } from './pages/CategoryPage';
 import { SortingPage } from './pages/SortingPage';
+import { BlackHolesPage } from './pages/BlackHolesPage';
 import { CATEGORIES } from './config/site';
 
 export function App() {
@@ -19,6 +20,7 @@ export function App() {
             />
           ))}
           <Route path="/simulations/sorting" element={<SortingPage />} />
+          <Route path="/simulations/black-holes" element={<BlackHolesPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
