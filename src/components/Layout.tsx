@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Cpu } from 'lucide-react';
+import { Cpu, Volume2, VolumeX } from 'lucide-react';
 import { CATEGORIES, SIMULATIONS, SITE_CONFIG } from '../config/site';
+import { soundEngine } from '../audio/soundEngine';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -9,6 +10,10 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
+  const isMuted = useSyncExternalStore(
+    (cb) => soundEngine.subscribe(cb),
+    () => soundEngine.isMuted(),
+  );
   const isSorting = location.pathname.startsWith('/simulations/sorting');
   const isBlackHoles = location.pathname.startsWith('/simulations/black-holes');
   const isWifi = location.pathname.startsWith('/simulations/wifi');
@@ -38,8 +43,20 @@ export function Layout({ children }: LayoutProps) {
     if (ogDesc) ogDesc.setAttribute('content', description);
   }, [location.pathname]);
 
+  function handleGlobalClick(e: React.MouseEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest('[data-sound-toggle]')) return;
+    if (target.closest('a, button')) {
+      soundEngine.playClick();
+    }
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100">
+    <div
+      onClick={handleGlobalClick}
+      className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100"
+    >
       <header className="sticky top-0 z-40 border-b border-zinc-800/60 bg-zinc-950/90 backdrop-blur-md">
         <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <Link
@@ -88,6 +105,17 @@ export function Layout({ children }: LayoutProps) {
                 </Link>
               );
             })}
+
+            <button
+              type="button"
+              data-sound-toggle
+              onClick={() => soundEngine.toggleMute()}
+              title={isMuted ? 'Unmute sound' : 'Mute sound'}
+              aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
+              className="ml-1 shrink-0 rounded-md p-1.5 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 transition-colors"
+            >
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
           </nav>
         </div>
       </header>

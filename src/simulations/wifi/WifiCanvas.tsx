@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { soundEngine } from '../../audio/soundEngine';
 
 export type WifiBand = '2.4' | '5';
 
@@ -94,6 +95,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
     { targetId: 'phone', progress: 0.3 },
     { targetId: 'phone', progress: 0.78 },
   ]);
+  const lastPingRef = useRef<number>(0);
 
   useEffect(() => {
     for (const init of INITIAL_NODES) {
@@ -261,7 +263,13 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
         const dev = devices.find((d) => d.id === pkt.targetId)!;
         const m = metricsById[pkt.targetId];
         const stepSpeed = (0.004 + m.quality * 0.013) * dt;
+        const prevProgress = pkt.progress;
         pkt.progress = (pkt.progress + stepSpeed) % 1;
+
+        if (pkt.progress < prevProgress && m.quality > 0.12 && now - lastPingRef.current > 420) {
+          lastPingRef.current = now;
+          soundEngine.playPacketPing(m.quality);
+        }
 
         if (m.quality > 0.06) {
           const dx = dev.nx * w;

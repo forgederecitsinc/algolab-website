@@ -10,6 +10,7 @@ import {
   stepParticle,
 } from './physics';
 import type { AccretionGrain, ParticleKind, SimParticle } from './types';
+import { soundEngine } from '../../audio/soundEngine';
 
 interface BlackHoleCanvasProps {
   launchKind: ParticleKind;
@@ -98,6 +99,7 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
   const dragRef = useRef<DragState | null>(null);
   const cursorPosRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const smoothDilationRef = useRef<number | null>(null);
+  const lastCaptureSoundRef = useRef<number>(0);
 
   useEffect(() => {
     particlesRef.current = generatePresetParticles('lensing-wave', massToRadiusPx(SOLAR_MASSES));
@@ -166,7 +168,17 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
       // Step launched rays & probes
       const current = particlesRef.current;
       if (current.some((p) => p.status === 'active')) {
-        particlesRef.current = current.map((p) => stepParticle(p, rs, dt, boundsRadius));
+        const updated = current.map((p) => stepParticle(p, rs, dt, boundsRadius));
+        for (let i = 0; i < updated.length; i++) {
+          if (current[i].status === 'active' && updated[i].status === 'captured') {
+            if (now - lastCaptureSoundRef.current > 240) {
+              lastCaptureSoundRef.current = now;
+              soundEngine.playHorizonCapture();
+            }
+            break;
+          }
+        }
+        particlesRef.current = updated;
       }
 
       // Step cursor-emitted dust/photons under real Schwarzschild gravity
@@ -556,6 +568,7 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
     };
 
     particlesRef.current = [...particlesRef.current.slice(-24), newParticle];
+    soundEngine.playSpaceLaunch(launchKind === 'photon');
     setDrag(null);
   }
 

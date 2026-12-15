@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ALGORITHM_META, generatePresetArray, generateSortSteps } from '../simulations/sorting/algorithms';
+import { soundEngine } from '../audio/soundEngine';
 import { SortingCanvas } from '../simulations/sorting/SortingCanvas';
 import { RaceMode } from '../simulations/sorting/RaceMode';
 import type { SortAlgorithmId, SortPreset } from '../simulations/sorting/types';
@@ -57,6 +58,15 @@ export function SortingPage() {
 
     return () => window.clearInterval(timer);
   }, [isPlaying, stepIndex, steps.length, speedMs]);
+
+  useEffect(() => {
+    if (!isPlaying || stepIndex === 0) return;
+    const step = steps[Math.min(stepIndex, steps.length - 1)];
+    const activeIdx = step.swapping[0] ?? step.comparing[0];
+    if (activeIdx === undefined) return;
+    const maxVal = Math.max(...step.array, 1);
+    soundEngine.playSortTone(step.array[activeIdx] / maxVal, step.swapping.length > 0);
+  }, [isPlaying, stepIndex, steps]);
 
   function loadScenario(nextAlgo: SortAlgorithmId, nextPreset: SortPreset, nextSize = size) {
     setIsPlaying(false);
