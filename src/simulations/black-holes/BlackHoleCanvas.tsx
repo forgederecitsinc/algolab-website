@@ -31,11 +31,11 @@ interface Star {
 
 const SOLAR_MASSES = 20;
 
-const STARS: Star[] = Array.from({ length: 110 }, () => ({
+const STARS: Star[] = Array.from({ length: 120 }, () => ({
   x: Math.random(),
   y: Math.random(),
-  r: 0.5 + Math.random() * 1.0,
-  alpha: 0.18 + Math.random() * 0.45,
+  r: 0.45 + Math.random() * 0.95,
+  alpha: 0.14 + Math.random() * 0.42,
 }));
 
 function drawSmoothCometTrail(
@@ -47,24 +47,28 @@ function drawSmoothCometTrail(
   baseWidth: number,
   captured: boolean,
 ) {
-  if (trail.length < 2) return;
+  if (trail.length < 3) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   const count = trail.length;
-  // Draw tapered segments with quadratic midpoint smoothing
-  for (let i = 1; i < count; i++) {
+  for (let i = 1; i < count - 1; i++) {
     const t = i / count;
     const p0 = trail[i - 1];
     const p1 = trail[i];
-    const alpha = Math.pow(t, 1.8) * (captured ? 0.35 : 0.85);
+    const p2 = trail[i + 1];
+    const mx0 = (p0.x + p1.x) * 0.5;
+    const my0 = (p0.y + p1.y) * 0.5;
+    const mx1 = (p1.x + p2.x) * 0.5;
+    const my1 = (p1.y + p2.y) * 0.5;
+
     ctx.strokeStyle = color;
-    ctx.globalAlpha = alpha;
-    ctx.lineWidth = Math.max(0.5, baseWidth * (0.35 + 0.65 * t));
+    ctx.globalAlpha = Math.pow(t, 2.0) * (captured ? 0.3 : 0.85);
+    ctx.lineWidth = Math.max(0.5, baseWidth * (0.3 + 0.7 * t));
     ctx.beginPath();
-    ctx.moveTo(cx + p0.x, cy + p0.y);
-    ctx.lineTo(cx + p1.x, cy + p1.y);
+    ctx.moveTo(cx + mx0, cy + my0);
+    ctx.quadraticCurveTo(cx + p1.x, cy + p1.y, cx + mx1, cy + my1);
     ctx.stroke();
   }
   ctx.restore();
@@ -75,7 +79,7 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
   const particlesRef = useRef<SimParticle[]>(
     generatePresetParticles('lensing-wave', massToRadiusPx(SOLAR_MASSES)),
   );
-  const accretionRef = useRef<AccretionGrain[]>(createAccretionDisk(260));
+  const accretionRef = useRef<AccretionGrain[]>(createAccretionDisk(340));
   const starsRef = useRef<Star[]>(STARS);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -93,11 +97,13 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
   useEffect(() => {
     let frameId = 0;
     let lastTime = performance.now();
+    let ambientTimer = 0;
 
     const renderFrame = (now: number) => {
       const elapsed = Math.min(32, now - lastTime);
       lastTime = now;
       const dt = elapsed / 16.667;
+      ambientTimer += dt;
 
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -120,6 +126,29 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
       const rs = massToRadiusPx(SOLAR_MASSES);
       const boundsRadius = Math.hypot(cx, cy) + 80;
 
+      // Gently spawn a continuous ambient photon/dust stream so motion stays hypnotic
+      if (ambientTimer > 28 && particlesRef.current.filter((p) => p.status === 'active').length < 10) {
+        ambientTimer = 0;
+        const yOffset = (Math.random() > 0.5 ? 1 : -1) * (1.25 + Math.random() * 2.4) * rs;
+        const fromLeft = Math.random() > 0.35;
+        const startX = fromLeft ? -cx - 20 : cx + 20;
+        particlesRef.current = [
+          ...particlesRef.current.slice(-24),
+          {
+            id: allocParticleId(),
+            kind: 'photon',
+            x: startX,
+            y: yOffset,
+            vx: fromLeft ? C_SPEED : -C_SPEED,
+            vy: 0,
+            trail: [{ x: startX, y: yOffset }],
+            status: 'active',
+            stretch: 1,
+            color: Math.abs(yOffset) < 1.8 * rs ? '#fde68a' : '#7dd3fc',
+          },
+        ];
+      }
+
       // Step particles
       const current = particlesRef.current;
       if (current.some((p) => p.status === 'active')) {
@@ -137,7 +166,7 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
           smoothDilationRef.current = hoverDilationRef.current;
         } else {
           smoothDilationRef.current +=
-            (hoverDilationRef.current - smoothDilationRef.current) * Math.min(1, 0.18 * dt);
+            (hoverDilationRef.current - smoothDilationRef.current) * Math.min(1, 0.16 * dt);
         }
       } else {
         smoothDilationRef.current = null;
@@ -155,85 +184,88 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
         ctx.fill();
       }
 
-      // 2. Smooth warm gravitational halo + soft continuous accretion glow
-      const outerHalo = ctx.createRadialGradient(cx, cy, rs * 0.95, cx, cy, rs * 4.6);
-      outerHalo.addColorStop(0, 'rgba(245, 158, 11, 0.24)');
-      outerHalo.addColorStop(0.35, 'rgba(217, 119, 6, 0.08)');
+      // 2. Smooth warm gravitational halo
+      const outerHalo = ctx.createRadialGradient(cx, cy, rs * 0.9, cx, cy, rs * 5.0);
+      outerHalo.addColorStop(0, 'rgba(251, 191, 36, 0.24)');
+      outerHalo.addColorStop(0.3, 'rgba(217, 119, 6, 0.09)');
       outerHalo.addColorStop(1, 'rgba(9, 9, 11, 0)');
       ctx.fillStyle = outerHalo;
       ctx.beginPath();
-      ctx.arc(cx, cy, rs * 4.6, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rs * 5.0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Continuous soft elliptical plasma ribbon behind horizon
+      // 3. Lensed upper & lower Einstein light arches (gives rich 3D Gargantua depth)
+      ctx.save();
+      const archGrad = ctx.createRadialGradient(cx, cy, rs * 1.0, cx, cy, rs * 1.9);
+      archGrad.addColorStop(0, 'rgba(254, 243, 199, 0.32)');
+      archGrad.addColorStop(0.45, 'rgba(251, 146, 60, 0.16)');
+      archGrad.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      ctx.fillStyle = archGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rs * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Continuous soft elliptical plasma disk
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.scale(1, 0.32);
-      const diskGlow = ctx.createRadialGradient(0, 0, rs * 1.35, 0, 0, rs * 4.8);
-      diskGlow.addColorStop(0, 'rgba(254, 243, 199, 0.28)');
-      diskGlow.addColorStop(0.28, 'rgba(251, 146, 60, 0.20)');
-      diskGlow.addColorStop(0.65, 'rgba(180, 83, 9, 0.06)');
+      ctx.scale(1, 0.30);
+      const diskGlow = ctx.createRadialGradient(0, 0, rs * 1.25, 0, 0, rs * 5.0);
+      diskGlow.addColorStop(0, 'rgba(254, 243, 199, 0.34)');
+      diskGlow.addColorStop(0.24, 'rgba(251, 146, 60, 0.24)');
+      diskGlow.addColorStop(0.62, 'rgba(180, 83, 9, 0.08)');
       diskGlow.addColorStop(1, 'rgba(9, 9, 11, 0)');
       ctx.fillStyle = diskGlow;
       ctx.beginPath();
-      ctx.arc(0, 0, rs * 4.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, rs * 5.0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Thin photon ring
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, rs * 1.48, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(253, 224, 171, 0.3)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-
-      // 3. Accretion disk streaks (back half)
+      // 5. Silky orbital plasma filaments (back half)
       ctx.lineCap = 'round';
       for (const grain of accretionRef.current) {
         if (Math.sin(grain.angle) >= 0) continue;
         const gr = grain.radius * rs;
         const a0 = grain.angle;
-        const a1 = grain.angle - 0.14;
+        const a1 = grain.angle - 0.18;
         const heat = Math.max(0, Math.min(1, 1 - (grain.radius - 1.65) / 3.8));
-        const gCol = Math.round(125 + heat * 115);
-        const bCol = Math.round(50 + heat * 180);
-        ctx.strokeStyle = `rgba(255, ${gCol}, ${bCol}, ${grain.alpha * 0.55})`;
-        ctx.lineWidth = grain.size * 0.9;
+        const gCol = Math.round(135 + heat * 110);
+        const bCol = Math.round(60 + heat * 180);
+        ctx.strokeStyle = `rgba(255, ${gCol}, ${bCol}, ${grain.alpha * 0.45})`;
+        ctx.lineWidth = grain.size * 0.85;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a0) * gr, cy + Math.sin(a0) * gr * 0.32);
-        ctx.lineTo(cx + Math.cos(a1) * gr, cy + Math.sin(a1) * gr * 0.32);
+        ctx.moveTo(cx + Math.cos(a0) * gr, cy + Math.sin(a0) * gr * 0.30);
+        ctx.lineTo(cx + Math.cos(a1) * gr, cy + Math.sin(a1) * gr * 0.30);
         ctx.stroke();
       }
 
-      // 4. Event Horizon shadow
+      // 6. Event Horizon sphere with soft inner photon edge
       ctx.fillStyle = '#020204';
       ctx.beginPath();
       ctx.arc(cx, cy, rs, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = 'rgba(253, 224, 171, 0.48)';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // 5. Accretion disk streaks (front half)
+      // 7. Silky orbital plasma filaments (front half)
       for (const grain of accretionRef.current) {
         if (Math.sin(grain.angle) < 0) continue;
         const gr = grain.radius * rs;
         const a0 = grain.angle;
-        const a1 = grain.angle - 0.14;
+        const a1 = grain.angle - 0.18;
         const heat = Math.max(0, Math.min(1, 1 - (grain.radius - 1.65) / 3.8));
-        const gCol = Math.round(135 + heat * 110);
-        const bCol = Math.round(60 + heat * 180);
-        ctx.strokeStyle = `rgba(255, ${gCol}, ${bCol}, ${grain.alpha * 0.72})`;
+        const gCol = Math.round(145 + heat * 105);
+        const bCol = Math.round(70 + heat * 175);
+        ctx.strokeStyle = `rgba(255, ${gCol}, ${bCol}, ${grain.alpha * 0.65})`;
         ctx.lineWidth = grain.size;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a0) * gr, cy + Math.sin(a0) * gr * 0.32);
-        ctx.lineTo(cx + Math.cos(a1) * gr, cy + Math.sin(a1) * gr * 0.32);
+        ctx.moveTo(cx + Math.cos(a0) * gr, cy + Math.sin(a0) * gr * 0.30);
+        ctx.lineTo(cx + Math.cos(a1) * gr, cy + Math.sin(a1) * gr * 0.30);
         ctx.stroke();
       }
 
-      // 6. Smooth fading comet trails & particles
+      // 8. Smooth fading comet trails & particles
       for (const p of particlesRef.current) {
         drawSmoothCometTrail(
           ctx,
@@ -241,7 +273,7 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
           cy,
           p.trail,
           p.color,
-          p.kind === 'photon' ? 2 : 2.4,
+          p.kind === 'photon' ? 1.9 : 2.3,
           p.status === 'captured',
         );
 
@@ -254,7 +286,7 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
 
           if (p.kind === 'photon') {
             ctx.beginPath();
-            ctx.arc(0, 0, 3, 0, Math.PI * 2);
+            ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
             ctx.fill();
           } else {
             ctx.rotate(Math.atan2(p.y, p.x));
@@ -266,18 +298,18 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
         }
       }
 
-      // 7. Aiming vector
+      // 9. Aiming vector
       const activeDrag = dragRef.current;
       if (activeDrag) {
         const sx = cx + activeDrag.startX;
         const sy = cy + activeDrag.startY;
         const ex = cx + activeDrag.currX;
         const ey = cy + activeDrag.currY;
-        const color = launchKind === 'photon' ? '#38bdf8' : '#34d399';
+        const color = launchKind === 'photon' ? '#7dd3fc' : '#34d399';
 
         ctx.save();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.lineCap = 'round';
         ctx.setLineDash([4, 5]);
         ctx.beginPath();
@@ -288,12 +320,12 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
         ctx.setLineDash([]);
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // 8. Quiet corner clock-rate whisper on hover
+      // 10. Quiet corner clock-rate whisper on hover
       if (smoothDilationRef.current !== null) {
         ctx.font = '11px "JetBrains Mono", monospace';
         ctx.fillStyle = 'rgba(212, 212, 216, 0.72)';
@@ -375,10 +407,10 @@ export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProp
       trail: [{ x: drag.startX, y: drag.startY }],
       status: 'active',
       stretch: 1,
-      color: launchKind === 'photon' ? '#38bdf8' : '#34d399',
+      color: launchKind === 'photon' ? '#7dd3fc' : '#34d399',
     };
 
-    particlesRef.current = [...particlesRef.current.slice(-28), newParticle];
+    particlesRef.current = [...particlesRef.current.slice(-26), newParticle];
     setDrag(null);
   }
 

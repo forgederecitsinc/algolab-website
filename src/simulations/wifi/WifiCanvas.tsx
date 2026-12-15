@@ -136,7 +136,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       const ry = h * 0.5;
 
       // Smoothly interpolate node positions
-      const lerpAlpha = Math.min(1, 0.24 * dt);
+      const lerpAlpha = Math.min(1, 0.22 * dt);
       for (const node of nodesRef.current) {
         node.nx += (node.targetNx - node.nx) * lerpAlpha;
         node.ny += (node.targetNy - node.ny) * lerpAlpha;
@@ -150,20 +150,37 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Seamless concentric radio wave rings
+      // 1. Soft water-ripple radio waves
       const waveCount = band === '2.4' ? 6 : 9;
-      const waveSpeed = band === '2.4' ? 1.25 : 1.65;
+      const waveSpeed = band === '2.4' ? 1.15 : 1.55;
       const maxRadius = Math.max(w, h) * 0.88;
-      const waveColor = band === '2.4' ? '52, 211, 153' : '56, 189, 248';
+      const waveColor = band === '2.4' ? '52, 211, 153' : '125, 211, 252';
+
+      // Soft ambient router aura
+      const aura = ctx.createRadialGradient(rx, ry, 8, rx, ry, maxRadius * 0.48);
+      aura.addColorStop(0, `rgba(${waveColor}, 0.11)`);
+      aura.addColorStop(0.5, `rgba(${waveColor}, 0.03)`);
+      aura.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(rx, ry, maxRadius * 0.48, 0, Math.PI * 2);
+      ctx.fill();
 
       for (let i = 0; i < waveCount; i++) {
-        const radius = ((time * waveSpeed + (i * maxRadius) / waveCount) % maxRadius) + 12;
-        const fade = Math.pow(Math.max(0, 1 - radius / maxRadius), 1.35);
-        const alpha = fade * 0.28;
+        const radius = ((time * waveSpeed + (i * maxRadius) / waveCount) % maxRadius) + 14;
+        const fade = Math.pow(Math.max(0, 1 - radius / maxRadius), 1.45);
+        const alpha = fade * 0.30;
         if (alpha < 0.008) continue;
 
+        // Soft glowing band + crisp inner crest
+        ctx.strokeStyle = `rgba(${waveColor}, ${alpha * 0.35})`;
+        ctx.lineWidth = band === '2.4' ? 8 : 5;
+        ctx.beginPath();
+        ctx.arc(rx, ry, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
         ctx.strokeStyle = `rgba(${waveColor}, ${alpha})`;
-        ctx.lineWidth = band === '2.4' ? 1.5 : 1.15;
+        ctx.lineWidth = band === '2.4' ? 1.4 : 1.05;
         ctx.beginPath();
         ctx.arc(rx, ry, radius, 0, Math.PI * 2);
         ctx.stroke();
@@ -183,8 +200,29 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       ctx.lineTo(rx + Math.cos(botAngle) * farDist, ry + Math.sin(botAngle) * farDist);
       ctx.lineTo(wx, botY);
       ctx.closePath();
-      ctx.fillStyle = band === '2.4' ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.82)';
+      ctx.fillStyle = band === '2.4' ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.84)';
       ctx.fill();
+      ctx.restore();
+
+      // Subtle reflected wave ripples bouncing gently off the front face of the wall
+      const wallDist = Math.hypot(wx - rx, wy - ry);
+      const mirrorX = rx + 2 * (wx - rx);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, wx, h);
+      ctx.clip();
+      for (let i = 0; i < 4; i++) {
+        const refRadius = ((time * waveSpeed + (i * maxRadius) / 4) % maxRadius) + 14;
+        if (refRadius <= wallDist) continue;
+        const fade = Math.pow(Math.max(0, 1 - refRadius / maxRadius), 1.6);
+        const alpha = fade * 0.14;
+        if (alpha < 0.008) continue;
+        ctx.strokeStyle = `rgba(${waveColor}, ${alpha})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(mirrorX, ry, refRadius, Math.PI * 0.65, Math.PI * 1.35);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // 3. Links & smooth comet-tail data packets
@@ -207,9 +245,9 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
         sm.mbps += (m.mbps - sm.mbps) * Math.min(1, 0.2 * dt);
 
         ctx.save();
-        ctx.setLineDash([4, 6]);
+        ctx.setLineDash([3, 7]);
         ctx.strokeStyle =
-          m.quality > 0.25 ? 'rgba(161, 161, 170, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+          m.quality > 0.25 ? 'rgba(161, 161, 170, 0.20)' : 'rgba(244, 63, 94, 0.22)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(rx, ry);
@@ -218,7 +256,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
         ctx.restore();
       }
 
-      const pktColor = band === '2.4' ? '#34d399' : '#38bdf8';
+      const pktColor = band === '2.4' ? '#34d399' : '#7dd3fc';
       for (const pkt of packetsRef.current) {
         const dev = devices.find((d) => d.id === pkt.targetId)!;
         const m = metricsById[pkt.targetId];
@@ -229,7 +267,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
           const dx = dev.nx * w;
           const dy = dev.ny * h;
           const tHead = pkt.progress;
-          const tTail = Math.max(0, tHead - 0.07);
+          const tTail = Math.max(0, tHead - 0.08);
           const hx = rx + (dx - rx) * tHead;
           const hy = ry + (dy - ry) * tHead;
           const tx = rx + (dx - rx) * tTail;
@@ -249,8 +287,10 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
           ctx.stroke();
 
           ctx.fillStyle = pktColor;
+          ctx.shadowColor = pktColor;
+          ctx.shadowBlur = 8;
           ctx.beginPath();
-          ctx.arc(hx, hy, 2.6, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 2.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -275,7 +315,7 @@ export function WifiCanvas({ band, resetSignal }: WifiCanvasProps) {
       // 5. Router node
       ctx.save();
       ctx.fillStyle = '#18181b';
-      ctx.strokeStyle = band === '2.4' ? 'rgba(52, 211, 153, 0.7)' : 'rgba(56, 189, 248, 0.7)';
+      ctx.strokeStyle = band === '2.4' ? 'rgba(52, 211, 153, 0.7)' : 'rgba(125, 211, 252, 0.7)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(rx, ry, 16, 0, Math.PI * 2);
