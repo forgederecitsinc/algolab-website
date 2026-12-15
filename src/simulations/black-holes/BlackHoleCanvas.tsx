@@ -2,31 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import {
   allocParticleId,
   C_SPEED,
-  computeEscapeFractionC,
   computeTimeDilation,
   createAccretionDisk,
-  massToRadiusKm,
+  generatePresetParticles,
   massToRadiusPx,
   stepParticle,
 } from './physics';
-import type {
-  AccretionGrain,
-  ParticleKind,
-  SimParticle,
-  TelemetrySnapshot,
-} from './types';
+import type { AccretionGrain, ParticleKind, SimParticle } from './types';
 
 interface BlackHoleCanvasProps {
-  solarMasses: number;
   launchKind: ParticleKind;
-  isPlaying: boolean;
-  speedMultiplier: number;
-  showAccretion: boolean;
-  showGrid: boolean;
-  showZones: boolean;
-  particles: SimParticle[];
-  onParticlesChange: React.Dispatch<React.SetStateAction<SimParticle[]>>;
-  onTelemetry: (snapshot: TelemetrySnapshot) => void;
+  resetSignal: number;
 }
 
 interface DragState {
@@ -36,34 +22,41 @@ interface DragState {
   currY: number;
 }
 
-export function BlackHoleCanvas({
-  solarMasses,
-  launchKind,
-  isPlaying,
-  speedMultiplier,
-  showAccretion,
-  showGrid,
-  showZones,
-  particles,
-  onParticlesChange,
-  onTelemetry,
-}: BlackHoleCanvasProps) {
+interface Star {
+  x: number;
+  y: number;
+  r: number;
+  alpha: number;
+}
+
+const SOLAR_MASSES = 20;
+
+const STARS: Star[] = Array.from({ length: 110 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 0.5 + Math.random() * 1.1,
+  alpha: 0.2 + Math.random() * 0.55,
+}));
+
+export function BlackHoleCanvas({ launchKind, resetSignal }: BlackHoleCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const particlesRef = useRef<SimParticle[]>(particles);
-  const accretionRef = useRef<AccretionGrain[]>(createAccretionDisk(190));
+  const particlesRef = useRef<SimParticle[]>(
+    generatePresetParticles('lensing-wave', massToRadiusPx(SOLAR_MASSES)),
+  );
+  const accretionRef = useRef<AccretionGrain[]>(createAccretionDisk(320));
+  const starsRef = useRef<Star[]>(STARS);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
-  const hoverRadiusRef = useRef<number | null>(null);
+  const hoverDilationRef = useRef<number | null>(null);
 
   useEffect(() => {
-    particlesRef.current = particles;
-  }, [particles]);
+    particlesRef.current = generatePresetParticles('lensing-wave', massToRadiusPx(SOLAR_MASSES));
+  }, [resetSignal]);
 
   useEffect(() => {
     dragRef.current = drag;
   }, [drag]);
 
-  // Animation & physics loop
   useEffect(() => {
     let frameId = 0;
     let lastTime = performance.now();
@@ -71,7 +64,7 @@ export function BlackHoleCanvas({
     const renderFrame = (now: number) => {
       const elapsed = Math.min(32, now - lastTime);
       lastTime = now;
-      const dt = (elapsed / 16.667) * speedMultiplier;
+      const dt = elapsed / 16.667;
 
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -91,142 +84,127 @@ export function BlackHoleCanvas({
       const h = rect.height;
       const cx = w / 2;
       const cy = h / 2;
-      const rs = massToRadiusPx(solarMasses);
+      const rs = massToRadiusPx(SOLAR_MASSES);
       const boundsRadius = Math.hypot(cx, cy) + 80;
 
-      // Step physics if playing
-      if (isPlaying) {
-        const current = particlesRef.current;
-        const hasActive = current.some((p) => p.status === 'active');
-        if (hasActive) {
-          const updated = current.map((p) => stepParticle(p, rs, dt, boundsRadius));
-          particlesRef.current = updated;
-          onParticlesChange(updated);
-        }
-
-        // Rotate accretion disk
-        if (showAccretion) {
-          for (const grain of accretionRef.current) {
-            grain.angle += grain.speed * dt;
-          }
-        }
+      // Step particles
+      const current = particlesRef.current;
+      if (current.some((p) => p.status === 'active')) {
+        particlesRef.current = current.map((p) => stepParticle(p, rs, dt, boundsRadius));
       }
 
-      // Compute telemetry for nearest active particle or hovered cursor
-      const activeParticles = particlesRef.current.filter((p) => p.status === 'active');
-      let refRadius = hoverRadiusRef.current;
-      if (activeParticles.length > 0) {
-        const lastActive = activeParticles[activeParticles.length - 1];
-        refRadius = Math.hypot(lastActive.x, lastActive.y);
+      // Rotate accretion disk
+      for (const grain of accretionRef.current) {
+        grain.angle += grain.speed * dt;
       }
 
-      onTelemetry({
-        schwarzschildRadiusPx: rs,
-        schwarzschildRadiusKm: massToRadiusKm(solarMasses),
-        photonSpherePx: rs * 1.5,
-        iscoPx: rs * 3,
-        trackedTimeDilation: refRadius !== null ? computeTimeDilation(refRadius, rs) : null,
-        trackedEscapeFractionC: refRadius !== null ? computeEscapeFractionC(refRadius, rs) : null,
-        activeCount: activeParticles.length,
-        capturedCount: particlesRef.current.filter((p) => p.status === 'captured').length,
-        escapedCount: particlesRef.current.filter((p) => p.status === 'escaped').length,
-      });
-
-      // --- DRAWING ---
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle radial backdrop glow
-      const bgGlow = ctx.createRadialGradient(cx, cy, rs * 0.8, cx, cy, Math.max(w, h) * 0.55);
-      bgGlow.addColorStop(0, 'rgba(139, 92, 246, 0.14)');
-      bgGlow.addColorStop(0.35, 'rgba(56, 189, 248, 0.04)');
-      bgGlow.addColorStop(1, 'rgba(9, 9, 11, 0)');
-      ctx.fillStyle = bgGlow;
-      ctx.fillRect(0, 0, w, h);
-
-      // 1. Warped spacetime grid
-      if (showGrid) {
-        const spacing = 34;
-        ctx.strokeStyle = 'rgba(161, 161, 170, 0.11)';
-        ctx.lineWidth = 1;
-
-        const warpPoint = (gx: number, gy: number): [number, number] => {
-          const dx = gx - cx;
-          const dy = gy - cy;
-          const r = Math.hypot(dx, dy);
-          if (r < 1) return [cx, cy];
-          const pull = Math.min(r * 0.85, (rs * rs * 1.35) / Math.max(r, rs * 0.9));
-          return [gx - (dx / r) * pull, gy - (dy / r) * pull];
-        };
-
-        for (let x = (w % spacing) / 2; x <= w; x += spacing) {
-          ctx.beginPath();
-          for (let y = 0; y <= h; y += 12) {
-            const [wx, wy] = warpPoint(x, y);
-            if (y === 0) ctx.moveTo(wx, wy);
-            else ctx.lineTo(wx, wy);
-          }
-          ctx.stroke();
-        }
-
-        for (let y = (h % spacing) / 2; y <= h; y += spacing) {
-          ctx.beginPath();
-          for (let x = 0; x <= w; x += 12) {
-            const [wx, wy] = warpPoint(x, y);
-            if (x === 0) ctx.moveTo(wx, wy);
-            else ctx.lineTo(wx, wy);
-          }
-          ctx.stroke();
-        }
-      }
-
-      // 2. Orbital zones (ISCO, Photon Sphere)
-      if (showZones) {
-        ctx.save();
-        ctx.setLineDash([5, 5]);
-
-        // ISCO (3 * Rs)
+      // 1. Deep space starfield
+      for (const star of starsRef.current) {
+        ctx.fillStyle = `rgba(228, 228, 231, ${star.alpha})`;
         ctx.beginPath();
-        ctx.arc(cx, cy, rs * 3, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        ctx.arc(star.x * w, star.y * h, star.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-        // Photon sphere (1.5 * Rs)
+      // 2. Subtle warped spacetime grid
+      const spacing = 38;
+      ctx.strokeStyle = 'rgba(161, 161, 170, 0.08)';
+      ctx.lineWidth = 1;
+      const warpPoint = (gx: number, gy: number): [number, number] => {
+        const dx = gx - cx;
+        const dy = gy - cy;
+        const r = Math.hypot(dx, dy);
+        if (r < 1) return [cx, cy];
+        const pull = Math.min(r * 0.85, (rs * rs * 1.45) / Math.max(r, rs * 0.9));
+        return [gx - (dx / r) * pull, gy - (dy / r) * pull];
+      };
+      for (let x = (w % spacing) / 2; x <= w; x += spacing) {
         ctx.beginPath();
-        ctx.arc(cx, cy, rs * 1.5, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-        ctx.font = '10px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.7)';
-        ctx.fillText('3 Rs · ISCO', cx + rs * 3 + 6, cy - 4);
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
-        ctx.fillText('1.5 Rs · Photon Sphere', cx + rs * 1.5 + 6, cy + 12);
-        ctx.restore();
-      }
-
-      // 3. Accretion disk
-      if (showAccretion) {
-        for (const grain of accretionRef.current) {
-          const gr = grain.radius * rs;
-          const gx = cx + Math.cos(grain.angle) * gr;
-          const gy = cy + Math.sin(grain.angle) * gr * 0.72; // slight tilt perspective
-          const heat = Math.max(0, Math.min(1, 1 - (grain.radius - 1.65) / 3.8));
-          const rCol = Math.round(251 - heat * 60);
-          const gCol = Math.round(115 + heat * 120);
-          const bCol = Math.round(60 + heat * 195);
-          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${grain.alpha})`;
-          ctx.beginPath();
-          ctx.arc(gx, gy, grain.size, 0, Math.PI * 2);
-          ctx.fill();
+        for (let y = 0; y <= h; y += 14) {
+          const [wx, wy] = warpPoint(x, y);
+          if (y === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
         }
+        ctx.stroke();
+      }
+      for (let y = (h % spacing) / 2; y <= h; y += spacing) {
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 14) {
+          const [wx, wy] = warpPoint(x, y);
+          if (x === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
       }
 
-      // 4. Particle trails & bodies
+      // 3. Ambient gravitational halo + lensed upper/lower Einstein ring
+      const outerHalo = ctx.createRadialGradient(cx, cy, rs * 0.9, cx, cy, rs * 5.2);
+      outerHalo.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
+      outerHalo.addColorStop(0.28, 'rgba(139, 92, 246, 0.16)');
+      outerHalo.addColorStop(0.6, 'rgba(56, 189, 248, 0.05)');
+      outerHalo.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      ctx.fillStyle = outerHalo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rs * 5.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lensed photon ring halo (simulates light bent over the top/bottom of the disk)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rs * 1.48, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(253, 186, 116, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(251, 146, 60, 0.8)';
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Accretion disk (back half)
+      for (const grain of accretionRef.current) {
+        if (Math.sin(grain.angle) >= 0) continue;
+        const gr = grain.radius * rs;
+        const gx = cx + Math.cos(grain.angle) * gr;
+        const gy = cy + Math.sin(grain.angle) * gr * 0.32;
+        const heat = Math.max(0, Math.min(1, 1 - (grain.radius - 1.65) / 3.8));
+        const rCol = 255;
+        const gCol = Math.round(115 + heat * 125);
+        const bCol = Math.round(45 + heat * 185);
+        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${grain.alpha * 0.85})`;
+        ctx.beginPath();
+        ctx.arc(gx, gy, grain.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 5. Event Horizon shadow
+      ctx.fillStyle = '#020204';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rs, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 6. Accretion disk (front half passing in front of the shadow)
+      for (const grain of accretionRef.current) {
+        if (Math.sin(grain.angle) < 0) continue;
+        const gr = grain.radius * rs;
+        const gx = cx + Math.cos(grain.angle) * gr;
+        const gy = cy + Math.sin(grain.angle) * gr * 0.32;
+        const heat = Math.max(0, Math.min(1, 1 - (grain.radius - 1.65) / 3.8));
+        const rCol = 255;
+        const gCol = Math.round(125 + heat * 120);
+        const bCol = Math.round(55 + heat * 185);
+        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${grain.alpha})`;
+        ctx.beginPath();
+        ctx.arc(gx, gy, grain.size * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 7. Light rays & matter probes
       for (const p of particlesRef.current) {
         if (p.trail.length > 1) {
           ctx.beginPath();
@@ -235,31 +213,24 @@ export function BlackHoleCanvas({
             if (i === 0) ctx.moveTo(cx + pt.x, cy + pt.y);
             else ctx.lineTo(cx + pt.x, cy + pt.y);
           }
-          ctx.strokeStyle = p.status === 'captured' ? `${p.color}66` : `${p.color}cc`;
-          ctx.lineWidth = p.kind === 'photon' ? 1.8 : 2;
+          ctx.strokeStyle = p.status === 'captured' ? `${p.color}55` : `${p.color}cc`;
+          ctx.lineWidth = p.kind === 'photon' ? 1.8 : 2.2;
           ctx.stroke();
         }
 
         if (p.status === 'active') {
-          const px = cx + p.x;
-          const py = cy + p.y;
           ctx.save();
-          ctx.translate(px, py);
+          ctx.translate(cx + p.x, cy + p.y);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 12;
 
           if (p.kind === 'photon') {
-            ctx.fillStyle = p.color;
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 10;
             ctx.beginPath();
             ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            // Stretch radially toward the black hole to illustrate tidal spaghettification
-            const radialAngle = Math.atan2(p.y, p.x);
-            ctx.rotate(radialAngle);
-            ctx.fillStyle = p.color;
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 8;
+            ctx.rotate(Math.atan2(p.y, p.x));
             ctx.beginPath();
             ctx.ellipse(0, 0, 4.5 * p.stretch, 4.5 / Math.sqrt(p.stretch), 0, 0, Math.PI * 2);
             ctx.fill();
@@ -268,34 +239,17 @@ export function BlackHoleCanvas({
         }
       }
 
-      // 5. Event Horizon (drawn on top of inner accretion disk)
-      const horizonGlow = ctx.createRadialGradient(cx, cy, rs * 0.85, cx, cy, rs * 1.45);
-      horizonGlow.addColorStop(0, 'rgba(0, 0, 0, 1)');
-      horizonGlow.addColorStop(0.72, 'rgba(139, 92, 246, 0.55)');
-      horizonGlow.addColorStop(1, 'rgba(139, 92, 246, 0)');
-      ctx.fillStyle = horizonGlow;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rs * 1.45, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#030305';
-      ctx.beginPath();
-      ctx.arc(cx, cy, rs, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.7)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // 6. Drag-to-launch aim arrow
+      // 8. Aiming vector
       const activeDrag = dragRef.current;
       if (activeDrag) {
         const sx = cx + activeDrag.startX;
         const sy = cy + activeDrag.startY;
         const ex = cx + activeDrag.currX;
         const ey = cy + activeDrag.currY;
+        const color = launchKind === 'photon' ? '#38bdf8' : '#34d399';
 
         ctx.save();
-        ctx.strokeStyle = launchKind === 'photon' ? '#38bdf8' : '#34d399';
+        ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -304,11 +258,22 @@ export function BlackHoleCanvas({
         ctx.stroke();
 
         ctx.setLineDash([]);
-        ctx.fillStyle = launchKind === 'photon' ? '#38bdf8' : '#34d399';
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      }
+
+      // 9. Quiet corner clock-rate whisper on hover
+      if (hoverDilationRef.current !== null) {
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(212, 212, 216, 0.72)';
+        const label =
+          hoverDilationRef.current === 0
+            ? 'Inside Event Horizon · Time frozen (0.00x)'
+            : `Local Clock Rate: ${hoverDilationRef.current.toFixed(2)}x`;
+        ctx.fillText(label, 16, h - 16);
       }
 
       ctx.restore();
@@ -317,17 +282,7 @@ export function BlackHoleCanvas({
 
     frameId = window.requestAnimationFrame(renderFrame);
     return () => window.cancelAnimationFrame(frameId);
-  }, [
-    solarMasses,
-    isPlaying,
-    speedMultiplier,
-    showAccretion,
-    showGrid,
-    showZones,
-    launchKind,
-    onParticlesChange,
-    onTelemetry,
-  ]);
+  }, [launchKind]);
 
   function toSimCoords(e: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -339,7 +294,7 @@ export function BlackHoleCanvas({
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     const pt = toSimCoords(e);
-    const rs = massToRadiusPx(solarMasses);
+    const rs = massToRadiusPx(SOLAR_MASSES);
     if (Math.hypot(pt.x, pt.y) <= rs * 1.05) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ startX: pt.x, startY: pt.y, currX: pt.x, currY: pt.y });
@@ -347,7 +302,8 @@ export function BlackHoleCanvas({
 
   function handlePointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
     const pt = toSimCoords(e);
-    hoverRadiusRef.current = Math.hypot(pt.x, pt.y);
+    const rs = massToRadiusPx(SOLAR_MASSES);
+    hoverDilationRef.current = computeTimeDilation(Math.hypot(pt.x, pt.y), rs);
     if (drag) {
       setDrag((prev) => (prev ? { ...prev, currX: pt.x, currY: pt.y } : null));
     }
@@ -361,7 +317,6 @@ export function BlackHoleCanvas({
     const dy = drag.currY - drag.startY;
     const dist = Math.hypot(dx, dy);
 
-    // Default tangential/inward aim if user just clicks without dragging far
     let vx = C_SPEED;
     let vy = 0;
 
@@ -375,9 +330,8 @@ export function BlackHoleCanvas({
         vy = (dy / dist) * speed;
       }
     } else if (launchKind === 'matter') {
-      // Auto-suggest near-circular orbital velocity
       const r = Math.max(1, Math.hypot(drag.startX, drag.startY));
-      const rs = massToRadiusPx(solarMasses);
+      const rs = massToRadiusPx(SOLAR_MASSES);
       const vOrb = Math.sqrt((0.5 * rs * C_SPEED * C_SPEED) / r);
       vx = (-drag.startY / r) * vOrb;
       vy = (drag.startX / r) * vOrb;
@@ -396,25 +350,20 @@ export function BlackHoleCanvas({
       color: launchKind === 'photon' ? '#38bdf8' : '#34d399',
     };
 
-    onParticlesChange((prev) => [...prev.slice(-28), newParticle]);
+    particlesRef.current = [...particlesRef.current.slice(-28), newParticle];
     setDrag(null);
   }
 
   return (
-    <div className="relative w-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={() => {
-          hoverRadiusRef.current = null;
-        }}
-        className="block h-[380px] sm:h-[460px] w-full cursor-crosshair touch-none"
-      />
-      <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-zinc-800/90 bg-zinc-950/80 px-2.5 py-1 font-mono text-[11px] text-zinc-400 backdrop-blur-sm">
-        Click &amp; drag anywhere to launch {launchKind === 'photon' ? 'a light ray' : 'a probe'}
-      </div>
-    </div>
+    <canvas
+      ref={canvasRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={() => {
+        hoverDilationRef.current = null;
+      }}
+      className="block h-[440px] sm:h-[540px] w-full cursor-crosshair touch-none"
+    />
   );
 }
