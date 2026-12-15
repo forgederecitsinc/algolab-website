@@ -1,5 +1,17 @@
+export type CategoryId = 'computer-science' | 'tech' | 'space' | 'mechanical' | 'software';
+
+export interface CategoryEntry {
+  id: CategoryId;
+  label: string;
+  route: string;
+  description: string;
+  status: 'live' | 'loading';
+  accent: 'cyan' | 'emerald' | 'violet' | 'amber' | 'rose';
+}
+
 export interface SimulationEntry {
   id: string;
+  categoryId: CategoryId;
   title: string;
   subtitle: string;
   category: string;
@@ -9,16 +21,81 @@ export interface SimulationEntry {
   accent: 'cyan' | 'emerald' | 'violet' | 'amber' | 'rose';
 }
 
+export const ACCENT_CLASSES: Record<SimulationEntry['accent'], string> = {
+  cyan: 'border-cyan-500/30 hover:border-cyan-400/60 bg-cyan-500/5',
+  emerald: 'border-zinc-800 bg-zinc-900/40',
+  violet: 'border-zinc-800 bg-zinc-900/40',
+  amber: 'border-zinc-800 bg-zinc-900/40',
+  rose: 'border-zinc-800 bg-zinc-900/40',
+};
+
+export const BADGE_CLASSES: Record<SimulationEntry['accent'], string> = {
+  cyan: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
+  emerald: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20',
+  violet: 'text-violet-300 bg-violet-500/10 border-violet-500/20',
+  amber: 'text-amber-300 bg-amber-500/10 border-amber-500/20',
+  rose: 'text-rose-300 bg-rose-500/10 border-rose-500/20',
+};
+
 export const SITE_CONFIG = {
   name: 'AlgoLab',
-  tagline: 'How computer science works, through interactive simulations.',
+  tagline: 'How things work, through interactive simulations.',
   description:
-    'Explorable explanations that turn abstract algorithms and systems into tactile, visual experiments you can pause, step through, and race.',
+    'Explorable explanations that turn abstract algorithms, hardware, and systems into tactile, visual experiments you can pause, step through, and race.',
 };
+
+export const CATEGORIES: CategoryEntry[] = [
+  {
+    id: 'computer-science',
+    label: 'Computer Science',
+    route: '/computer-science',
+    description:
+      'Algorithms, graph search, cryptography, networking, and machine learning visualized step by step.',
+    status: 'live',
+    accent: 'cyan',
+  },
+  {
+    id: 'tech',
+    label: 'Tech',
+    route: '/tech',
+    description:
+      'Semiconductors, CPUs, memory hierarchies, displays, and modern hardware systems.',
+    status: 'loading',
+    accent: 'emerald',
+  },
+  {
+    id: 'space',
+    label: 'Space',
+    route: '/space',
+    description:
+      'Orbital mechanics, rocket propulsion, gravity assists, and deep-space communications.',
+    status: 'loading',
+    accent: 'violet',
+  },
+  {
+    id: 'mechanical',
+    label: 'Mechanical',
+    route: '/mechanical',
+    description:
+      'Gear ratios, linkages, engines, fluid dynamics, and structural mechanics.',
+    status: 'loading',
+    accent: 'amber',
+  },
+  {
+    id: 'software',
+    label: 'Software',
+    route: '/software',
+    description:
+      'Compilers, databases, distributed consensus, containers, and browser rendering pipelines.',
+    status: 'loading',
+    accent: 'rose',
+  },
+];
 
 export const SIMULATIONS: SimulationEntry[] = [
   {
     id: 'sorting',
+    categoryId: 'computer-science',
     title: 'Sorting Algorithms',
     subtitle:
       'Watch Bubble, Merge, Quick, and Heap Sort reorganize data step-by-step—and race them head-to-head on different input shapes.',
@@ -30,6 +107,7 @@ export const SIMULATIONS: SimulationEntry[] = [
   },
   {
     id: 'pathfinding',
+    categoryId: 'computer-science',
     title: 'Pathfinding: A* vs. Dijkstra',
     subtitle:
       'Draw walls and terrain weights on a grid to see how heuristics guide A* toward the goal compared to Dijkstra and BFS.',
@@ -40,6 +118,7 @@ export const SIMULATIONS: SimulationEntry[] = [
   },
   {
     id: 'neural-nets',
+    categoryId: 'computer-science',
     title: 'Neural Networks & Backprop',
     subtitle:
       'Tweak weights, learning rates, and activation functions to watch a network bend a 2D decision boundary in real time.',
@@ -50,6 +129,7 @@ export const SIMULATIONS: SimulationEntry[] = [
   },
   {
     id: 'cryptography',
+    categoryId: 'computer-science',
     title: 'Public-Key Cryptography',
     subtitle:
       'Visualize Diffie-Hellman key exchange and modular arithmetic to see how strangers agree on a secret in public.',
@@ -60,6 +140,7 @@ export const SIMULATIONS: SimulationEntry[] = [
   },
   {
     id: 'tcp-ip',
+    categoryId: 'computer-science',
     title: 'TCP/IP & Packet Routing',
     subtitle:
       'Simulate 3-way handshakes, packet loss, and congestion windows as data travels across an unreliable network.',
