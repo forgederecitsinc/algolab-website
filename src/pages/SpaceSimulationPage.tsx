@@ -13,6 +13,29 @@ import { TidesCanvas, type TidesMode } from '../simulations/tides/TidesCanvas';
 import { LagrangeCanvas, type LagrangeMode } from '../simulations/lagrange-points/LagrangeCanvas';
 import { PulsarCanvas, type PulsarMode } from '../simulations/pulsars/PulsarCanvas';
 import { RocketCanvas, type RocketMode } from '../simulations/rockets/RocketCanvas';
+import {
+  PlanetaryRingsCanvas,
+  type RingsMode,
+} from '../simulations/planetary-rings/PlanetaryRingsCanvas';
+import {
+  ProtoplanetaryCanvas,
+  type ProtoMode,
+} from '../simulations/protoplanetary-disk/ProtoplanetaryCanvas';
+import { AurorasCanvas, type AuroraMode } from '../simulations/auroras/AurorasCanvas';
+import {
+  ExoplanetsCanvas,
+  type ExoplanetMode,
+} from '../simulations/exoplanets/ExoplanetsCanvas';
+import { SolarSailsCanvas, type SailMode } from '../simulations/solar-sails/SolarSailsCanvas';
+import {
+  SupernovaeCanvas,
+  type SupernovaMode,
+} from '../simulations/supernovae/SupernovaeCanvas';
+import { WormholesCanvas, type WormholeMode } from '../simulations/wormholes/WormholesCanvas';
+import {
+  LightDelayCanvas,
+  type LightDelayMode,
+} from '../simulations/light-delay/LightDelayCanvas';
 
 export type SpaceSimId =
   | 'gravitational-waves'
@@ -21,7 +44,15 @@ export type SpaceSimId =
   | 'tides'
   | 'lagrange-points'
   | 'pulsars'
-  | 'rockets';
+  | 'rockets'
+  | 'planetary-rings'
+  | 'protoplanetary-disk'
+  | 'auroras'
+  | 'exoplanets'
+  | 'solar-sails'
+  | 'supernovae'
+  | 'wormholes'
+  | 'light-delay';
 
 interface SpaceSimSpec {
   title: string;
@@ -187,6 +218,182 @@ const SPECS: Record<SpaceSimId, SpaceSimSpec> = {
       },
     ],
   },
+  'planetary-rings': {
+    title: 'How Planetary Rings Form',
+    subtitle:
+      'Drag a moon inside the Roche limit to watch tidal gravity pull it apart into thousands of shimmering ring particles.',
+    hint: 'Drag moon inward past Roche limit',
+    modeALabel: 'Intact Moon',
+    modeBLabel: 'Tidal Breakup',
+    cards: [
+      {
+        title: 'The Roche Limit',
+        body: 'Inside a critical orbital radius, the planet’s tidal pull across a moon exceeds the moon’s own self-gravity holding it together.',
+      },
+      {
+        title: 'Tidal Shredding',
+        body: 'The moon stretches along the radial line and breaks apart into fragments that collide and grind into fine ice and dust.',
+      },
+      {
+        title: 'Keplerian Shear',
+        body: 'Inner grains orbit faster than outer grains, smearing the debris into a razor-thin, shimmering equatorial ring.',
+      },
+    ],
+  },
+  'protoplanetary-disk': {
+    title: 'How Stars & Planets Form',
+    subtitle:
+      'Watch a cold cloud of gas and dust collapse into a spinning disk, ignite a central star, and sweep out planetary lanes.',
+    hint: 'Click to re-seed cloud collapse',
+    modeALabel: 'Collapse',
+    modeBLabel: 'Planet Clearing',
+    cards: [
+      {
+        title: 'Gravitational Collapse',
+        body: 'A dense pocket in a molecular cloud contracts under its own gravity, heating at the center until nuclear fusion ignites.',
+      },
+      {
+        title: 'Spinning Disk',
+        body: 'Conservation of angular momentum forces the infalling gas and dust to flatten into a rotating protoplanetary disk.',
+      },
+      {
+        title: 'Clearing Orbital Lanes',
+        body: 'Dust grains stick together into planetesimals and protoplanets that sweep clear gaps through the surrounding disk.',
+      },
+    ],
+  },
+  auroras: {
+    title: 'How Solar Wind & Auroras Work',
+    subtitle:
+      'Watch charged solar particles deflect around Earth’s magnetosphere while funneling into the poles as glowing aurora ribbons.',
+    hint: 'Drag horizontally to intensify storm',
+    modeALabel: 'Calm Wind',
+    modeBLabel: 'Solar Storm',
+    cards: [
+      {
+        title: 'The Magnetosphere Shield',
+        body: 'Earth’s dipolar magnetic field deflects most high-speed solar wind plasma around the planet like water around a bow.',
+      },
+      {
+        title: 'Polar Funnels',
+        body: 'Near the north and south magnetic poles, field lines curve downward, guiding charged particles into the upper atmosphere.',
+      },
+      {
+        title: 'Glowing Oxygen & Nitrogen',
+        body: 'Colliding solar electrons excite atmospheric atoms, releasing emerald-green and violet-pink aurora light.',
+      },
+    ],
+  },
+  exoplanets: {
+    title: 'How Exoplanets Are Found',
+    subtitle:
+      'Tilt a planet’s orbit to see how astronomers detect distant worlds via transit brightness dips and Doppler star wobble.',
+    hint: 'Drag vertically to tilt orbit',
+    modeALabel: 'Transit Dip',
+    modeBLabel: 'Doppler Wobble',
+    cards: [
+      {
+        title: 'The Transit Method',
+        body: 'When a planet passes directly between its star and Earth, it blocks a tiny fraction of starlight in a repeatable dip.',
+      },
+      {
+        title: 'Radial Velocity Wobble',
+        body: 'A planet’s gravity tugs its host star in a small circle, shifting the star’s light slightly bluer and redder as it wobbles.',
+      },
+      {
+        title: 'Geometry Matters',
+        body: 'Transits only occur when an orbit is viewed nearly edge-on, which is why space telescopes monitor hundreds of thousands of stars.',
+      },
+    ],
+  },
+  'solar-sails': {
+    title: 'How Solar Sails Work',
+    subtitle:
+      'Reflect continuous sunlight off a gossamer sail to climb outward or spiral inward through the solar system with zero fuel.',
+    hint: 'Click to relaunch sail',
+    modeALabel: 'Climb Outward',
+    modeBLabel: 'Spiral Inward',
+    cards: [
+      {
+        title: 'Momentum of Light',
+        body: 'Even though photons have zero rest mass, they carry momentum—bouncing them off a mirror transfers a gentle, steady push.',
+      },
+      {
+        title: 'Tacking Like a Boat',
+        body: 'By angling the sail forward or backward relative to sunlight, a spacecraft changes its orbital velocity to spiral out or in.',
+      },
+      {
+        title: 'Unlimited Propellant',
+        body: 'Because the Sun shines continuously, a solar sail never runs out of fuel and can accelerate indefinitely.',
+      },
+    ],
+  },
+  supernovae: {
+    title: 'How Supernovae Work',
+    subtitle:
+      'Trigger the core collapse of a massive star and watch the rebounding shockwave blast heavy elements into space.',
+    hint: 'Click to trigger core collapse',
+    modeALabel: 'Core Collapse',
+    modeBLabel: 'Nebula Remnant',
+    cards: [
+      {
+        title: 'Iron Core Failure',
+        body: 'Once a massive star fuses silicon into iron, fusion no longer produces energy—and gravity crushes the core in a fraction of a second.',
+      },
+      {
+        title: 'Shockwave Rebound',
+        body: 'Outer layers plunge inward and rebound off the ultra-dense neutron core, launching a titanic shockwave.',
+      },
+      {
+        title: 'Cosmic Forging',
+        body: 'The explosion synthesizes and scatters gold, oxygen, and iron across space—seeding future stars and planets.',
+      },
+    ],
+  },
+  wormholes: {
+    title: 'How Wormholes Work',
+    subtitle:
+      'Compare a photon taking the long route across flat spacetime against a shortcut through a curved wormhole throat.',
+    hint: 'Click to send light pulse',
+    modeALabel: 'Flat Path',
+    modeBLabel: 'Wormhole Throat',
+    cards: [
+      {
+        title: 'Folding Spacetime',
+        body: 'In General Relativity, spacetime is flexible. A wormhole is a theoretical tunnel connecting two distant points on the manifold.',
+      },
+      {
+        title: 'Never Faster Than Light',
+        body: 'A traveler through a wormhole never locally exceeds c—they simply take a shorter path through curved geometry.',
+      },
+      {
+        title: 'Exotic Matter Challenge',
+        body: 'Keeping a traversable throat open would require negative energy density to counteract gravity’s urge to pinch it shut.',
+      },
+    ],
+  },
+  'light-delay': {
+    title: 'How Cosmic Light Delay Works',
+    subtitle:
+      'Send a radio pulse at the speed of light from Earth to the Moon or Mars to feel why real-time deep-space chat is impossible.',
+    hint: 'Click to send radio pulse',
+    modeALabel: 'Moon (1.3s)',
+    modeBLabel: 'Mars (12m)',
+    cards: [
+      {
+        title: 'Universal Speed Limit',
+        body: 'Radio waves and light travel at 299,792 km/s—fast enough to circle Earth seven times a second, yet slow on cosmic scales.',
+      },
+      {
+        title: 'Earth–Moon Lag',
+        body: 'A signal to the Moon takes 1.28 seconds each way, creating a noticeable ~2.6-second pause in Apollo voice transcripts.',
+      },
+      {
+        title: 'Mars & Autonomous Rovers',
+        body: 'At ~225 million km, a one-way message to Mars takes ~12.5 minutes—forcing rovers to navigate hazards on their own.',
+      },
+    ],
+  },
 };
 
 export function SpaceSimulationPage({ id }: { id: SpaceSimId }) {
@@ -236,6 +443,62 @@ export function SpaceSimulationPage({ id }: { id: SpaceSimId }) {
         return (
           <RocketCanvas
             mode={(isModeB ? 'straight' : 'gravity-turn') as RocketMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'planetary-rings':
+        return (
+          <PlanetaryRingsCanvas
+            mode={(isModeB ? 'breakup' : 'intact') as RingsMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'protoplanetary-disk':
+        return (
+          <ProtoplanetaryCanvas
+            mode={(isModeB ? 'clearing' : 'collapse') as ProtoMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'auroras':
+        return (
+          <AurorasCanvas
+            mode={(isModeB ? 'storm' : 'calm') as AuroraMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'exoplanets':
+        return (
+          <ExoplanetsCanvas
+            mode={(isModeB ? 'doppler' : 'transit') as ExoplanetMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'solar-sails':
+        return (
+          <SolarSailsCanvas
+            mode={(isModeB ? 'inward' : 'outward') as SailMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'supernovae':
+        return (
+          <SupernovaeCanvas
+            mode={(isModeB ? 'remnant' : 'collapse') as SupernovaMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'wormholes':
+        return (
+          <WormholesCanvas
+            mode={(isModeB ? 'throat' : 'flat') as WormholeMode}
+            resetSignal={resetSignal}
+          />
+        );
+      case 'light-delay':
+        return (
+          <LightDelayCanvas
+            mode={(isModeB ? 'mars' : 'moon') as LightDelayMode}
             resetSignal={resetSignal}
           />
         );

@@ -46,6 +46,14 @@ export function App() {
           <Route path="/simulations/lagrange-points" element={<SpaceSimulationPage id="lagrange-points" />} />
           <Route path="/simulations/pulsars" element={<SpaceSimulationPage id="pulsars" />} />
           <Route path="/simulations/rockets" element={<SpaceSimulationPage id="rockets" />} />
+          <Route path="/simulations/planetary-rings" element={<SpaceSimulationPage id="planetary-rings" />} />
+          <Route path="/simulations/protoplanetary-disk" element={<SpaceSimulationPage id="protoplanetary-disk" />} />
+          <Route path="/simulations/auroras" element={<SpaceSimulationPage id="auroras" />} />
+          <Route path="/simulations/exoplanets" element={<SpaceSimulationPage id="exoplanets" />} />
+          <Route path="/simulations/solar-sails" element={<SpaceSimulationPage id="solar-sails" />} />
+          <Route path="/simulations/supernovae" element={<SpaceSimulationPage id="supernovae" />} />
+          <Route path="/simulations/wormholes" element={<SpaceSimulationPage id="wormholes" />} />
+          <Route path="/simulations/light-delay" element={<SpaceSimulationPage id="light-delay" />} />
           <Route path="/simulations/escapement" element={<MechanicalSimulationPage id="escapement" />} />
           <Route path="/simulations/engine" element={<MechanicalSimulationPage id="engine" />} />
           <Route path="/simulations/gears" element={<MechanicalSimulationPage id="gears" />} />
