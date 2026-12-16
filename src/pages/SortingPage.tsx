@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ALGORITHM_META, generatePresetArray, generateSortSteps } from '../simulations/sorting/algorithms';
 import { soundEngine } from '../audio/soundEngine';
+import { SIMULATION_OVERVIEWS } from '../config/overviews';
 import { labProgress } from '../state/labProgress';
 import { SortingCanvas } from '../simulations/sorting/SortingCanvas';
 import { RaceMode } from '../simulations/sorting/RaceMode';
@@ -130,6 +131,26 @@ export function SortingPage() {
               Jump to Race Mode
             </a>
           </div>
+        </div>
+      </div>
+
+      {/* What It Is & What It Does Brief */}
+      <div className="mb-8 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-sky-400">
+            What It Is
+          </span>
+          <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">
+            {SIMULATION_OVERVIEWS.sorting.whatItIs}
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-400">
+            What It Does
+          </span>
+          <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">
+            {SIMULATION_OVERVIEWS.sorting.whatItDoes}
+          </p>
         </div>
       </div>
 

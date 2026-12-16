@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { labProgress } from '../state/labProgress';
+import { SIMULATION_OVERVIEWS } from '../config/overviews';
 import { soundEngine } from '../audio/soundEngine';
 
 type Model3D = 'helix' | 'torus' | 'lattice' | 'icosahedron';
@@ -233,6 +234,25 @@ export function Explore3DPage() {
           <p className="mt-2 max-w-2xl text-sm sm:text-base text-zinc-400">
             Inspect molecular helices, topological torus knots, crystal lattices, and polyhedra in
             interactive 3D space.
+          </p>
+        </div>
+      </div>
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-sky-400">
+            What It Is
+          </span>
+          <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">
+            {SIMULATION_OVERVIEWS['explore-3d'].whatItIs}
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-400">
+            What It Does
+          </span>
+          <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">
+            {SIMULATION_OVERVIEWS['explore-3d'].whatItDoes}
           </p>
         </div>
       </div>
