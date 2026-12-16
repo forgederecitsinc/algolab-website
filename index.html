@@ -3,47 +3,134 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AlgoLab — Interactive Science, Tech &amp; Algorithm Simulations</title>
+    <title>AlgoLab — Interactive Science, Tech, Space &amp; Algorithm Simulations</title>
     <meta
       name="description"
-      content="Explorable explanations and interactive simulations showing how sorting algorithms, black holes, and Wi-Fi work."
+      content="Explore 30+ interactive science, technology, space, mechanical, and computer science simulations. Visualize how black holes, Wi-Fi, GPS, jet engines, OLEDs, and sorting algorithms work in real time."
     />
     <meta
       name="keywords"
-      content="interactive simulations, how things work, explorable explanations, sorting algorithms, black holes, how wifi works, computer science, astrophysics, wireless networking"
+      content="how things work, interactive simulations, explorable explanations, how black holes work, how wifi works, how gps works, sorting algorithms visualizer, how jet engines work, how oled works, physics sandbox, generative art lab, algolab"
     />
-    <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="author" content="AlgoLab" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#050507" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="canonical" href="https://forgederecitsinc.github.io/algolab-website/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="AlgoLab" />
-    <meta property="og:title" content="AlgoLab — Interactive Science, Tech &amp; Algorithm Simulations" />
+    <meta
+      property="og:title"
+      content="AlgoLab — Interactive Science, Tech, Space &amp; Algorithm Simulations"
+    />
     <meta
       property="og:description"
-      content="Explorable explanations and interactive simulations showing how sorting algorithms, black holes, and Wi-Fi work."
+      content="Explore 30+ interactive science, technology, space, mechanical, and computer science simulations in a futuristic digital laboratory."
     />
     <meta property="og:url" content="https://forgederecitsinc.github.io/algolab-website/" />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="AlgoLab — Interactive Science, Tech &amp; Algorithm Simulations" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="AlgoLab — Interactive Science, Tech, Space &amp; Algorithm Simulations"
+    />
     <meta
       name="twitter:description"
-      content="Explorable explanations and interactive simulations showing how sorting algorithms, black holes, and Wi-Fi work."
+      content="Explore 30+ interactive science, technology, space, mechanical, and computer science simulations in real time."
     />
 
-    <!-- Structured Data -->
+    <!-- Structured Data: WebSite + ItemList + FAQPage -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "AlgoLab",
-        "url": "https://forgederecitsinc.github.io/algolab-website/",
-        "description": "Explorable explanations that turn abstract algorithms, hardware, and systems into tactile, visual experiments.",
-        "educationalUse": "Interactive Simulation"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "AlgoLab",
+            "url": "https://forgederecitsinc.github.io/algolab-website/",
+            "description": "Interactive digital science and technology laboratory featuring real-time simulations across Space, Tech, Mechanical Engineering, and Computer Science.",
+            "inLanguage": "en-US"
+          },
+          {
+            "@type": "ItemList",
+            "name": "AlgoLab Interactive Simulations",
+            "itemListElement": [
+              {
+                "@type": "LearningResource",
+                "position": 1,
+                "name": "How Black Holes Work",
+                "educationalUse": "Interactive Simulation",
+                "learningResourceType": "Simulation",
+                "url": "https://forgederecitsinc.github.io/algolab-website/#/simulations/black-holes"
+              },
+              {
+                "@type": "LearningResource",
+                "position": 2,
+                "name": "How Gravitational Waves Work",
+                "educationalUse": "Interactive Simulation",
+                "learningResourceType": "Simulation",
+                "url": "https://forgederecitsinc.github.io/algolab-website/#/simulations/gravitational-waves"
+              },
+              {
+                "@type": "LearningResource",
+                "position": 3,
+                "name": "How Wi-Fi Works",
+                "educationalUse": "Interactive Simulation",
+                "learningResourceType": "Simulation",
+                "url": "https://forgederecitsinc.github.io/algolab-website/#/simulations/wifi"
+              },
+              {
+                "@type": "LearningResource",
+                "position": 4,
+                "name": "Sorting Algorithms & Race Mode",
+                "educationalUse": "Interactive Simulation",
+                "learningResourceType": "Simulation",
+                "url": "https://forgederecitsinc.github.io/algolab-website/#/simulations/sorting"
+              },
+              {
+                "@type": "LearningResource",
+                "position": 5,
+                "name": "How GPS Works",
+                "educationalUse": "Interactive Simulation",
+                "learningResourceType": "Simulation",
+                "url": "https://forgederecitsinc.github.io/algolab-website/#/simulations/gps"
+              },
+              {
+                "@type": "LearningResource",
+                "position": 6,
+                "name": "How Jet Engines Work",
+                "educationalUse": "Interactive Simulation",
+                "learningResourceType": "Simulation",
+                "url": "https://forgederecitsinc.github.io/algolab-website/#/simulations/jet-engine"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is AlgoLab?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "AlgoLab is a free interactive digital laboratory with over 30 real-time simulations explaining how black holes, Wi-Fi, GPS, jet engines, OLED screens, watch escapements, and sorting algorithms work."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do I need an account to use AlgoLab?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Every simulation, challenge, generative art studio, and personal experiment journal works directly in your browser with local persistence."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 

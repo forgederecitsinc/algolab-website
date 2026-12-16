@@ -101,25 +101,70 @@ export function Layout({ children }: LayoutProps) {
     const matchedSim = SIMULATIONS.find((s) => s.route === location.pathname);
     const matchedCat = CATEGORIES.find((c) => c.route === location.pathname);
 
+    const routeMeta: Record<string, { title: string; desc: string }> = {
+      '/universe': {
+        title: `Discovery Universe — ${SITE_CONFIG.name}`,
+        desc: 'Explore interconnected science, technology, mechanical, and algorithm worlds in an interactive constellation.',
+      },
+      '/chaos': {
+        title: `Chaos Playground — ${SITE_CONFIG.name}`,
+        desc: 'Experiment freely with gravity, particle collisions, restitution, and vortex forces in real time.',
+      },
+      '/art-lab': {
+        title: `Generative Art Lab — ${SITE_CONFIG.name}`,
+        desc: 'Create mathematical fractals, golden-angle spirals, spirographs, and flow fields in your browser.',
+      },
+      '/challenges': {
+        title: `Challenge Zone — ${SITE_CONFIG.name}`,
+        desc: 'Race sorting algorithms head-to-head, solve mystery physics experiments, and track personal records.',
+      },
+      '/daily': {
+        title: `Daily Lab Mission — ${SITE_CONFIG.name}`,
+        desc: 'Solve a fresh daily science or algorithm challenge and build your research streak.',
+      },
+      '/my-lab': {
+        title: `My Laboratory & Journal — ${SITE_CONFIG.name}`,
+        desc: 'View your lab level, unlocked milestones, saved experiments, generated art, and research journal.',
+      },
+    };
+
+    const custom = routeMeta[location.pathname];
     const title = matchedSim
-      ? `${matchedSim.title} — ${SITE_CONFIG.name}`
+      ? `${matchedSim.title} — Interactive Simulation | ${SITE_CONFIG.name}`
       : matchedCat
-        ? `${matchedCat.label} — ${SITE_CONFIG.name}`
-        : `${SITE_CONFIG.name} — Interactive Digital Science Laboratory`;
+        ? `${matchedCat.label} Simulations — ${SITE_CONFIG.name}`
+        : custom
+          ? custom.title
+          : `${SITE_CONFIG.name} — Interactive Science, Tech, Space & Algorithm Simulations`;
 
     const description = matchedSim
       ? matchedSim.subtitle
       : matchedCat
         ? matchedCat.description
-        : SITE_CONFIG.description;
+        : custom
+          ? custom.desc
+          : SITE_CONFIG.description;
 
     document.title = title;
-    const descEl = document.querySelector('meta[name="description"]');
-    if (descEl) descEl.setAttribute('content', description);
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', title);
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', description);
+    const setMeta = (selector: string, val: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', val);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    setMeta(
+      'meta[property="og:url"]',
+      `https://forgederecitsinc.github.io/algolab-website/${location.pathname === '/' ? '' : `#${location.pathname}`}`,
+    );
+    if (matchedSim) {
+      setMeta(
+        'meta[name="keywords"]',
+        [matchedSim.title, matchedSim.category, ...matchedSim.tags, 'interactive simulation', 'AlgoLab'].join(', '),
+      );
+    }
   }, [location.pathname]);
 
   const liveSimulations = useMemo(() => SIMULATIONS.filter((s) => s.status === 'live'), []);
